@@ -60,6 +60,10 @@ internal static class LargeTableChecks
             check(painted.SelectMany(seat => seat.backs).All(back => run.View.ReadoutPlans.Values
                     .SelectMany(plan => plan.Pieces).All(piece => !back.Bounds.Intersects(piece))),
                 "The retained far card backs also leave every accepted owner name and land summary readable");
+            File.WriteAllText(Path.Combine(path, "identity-plans.json"), JsonSerializer.Serialize(new {
+                seats = frame.Scene.Seats.Select(seat => new { seat.PlayerId, seat.Geometry.Hero, seat.Geometry.Hand }),
+                plans = run.View.ReadoutPlans.Values
+            }, new JsonSerializerOptions { IncludeFields = true, WriteIndented = true }));
             check(run.View.ReadoutPlans.Values.All(plan => Math.Abs(plan.Header.Bounds.Center.X
                     - frame.Scene.Seat(plan.PlayerId).Geometry.Hero.X) < 40),
                 "The full far hand and multi-digit mana cannot displace an owner's complete identity into another player's region");
@@ -236,20 +240,21 @@ internal static class LargeTableChecks
                     check(mat == approvedMat && geometry.Hero == approvedHero && home.IsIdentity && frame.Facing == approvedFacing,
                         "Approved two/three/four-player mat transforms, facing and overview remain unchanged");
                 } else {
-                    check(mat.Contains(geometry.ZoneStation!.Placement) && !frame.LocalApron
+                    check(!mat.Intersects(geometry.ZoneStation!.Placement) && scene.TabletopPlacement.Contains(geometry.ZoneStation.Placement) && !frame.LocalApron
                             && frame.QuarterTurns is 0 or 2,
-                        $"Owner {seat.PlayerId}: personal zones stay on that player's mat rather than crossing the new neighboring seat");
+                        $"Owner {seat.PlayerId}: personal zones sit on wood outside the mat and within the shared table");
                     foreach (var pile in geometry.Piles) {
                         var top = PileGeometry.Create(pile, 100).Top;
-                        check(scene.Seats.Where(other => other.PlayerId != seat.PlayerId)
+                        check(scene.Seats
                                 .All(other => !TableSurfaceProjectionChecks.Overlap(top, other.Geometry.PlaymatSurface!.Value)),
-                            $"Owner {seat.PlayerId} {pile.Zone}: the actual top of a full stack never borrows another player's mat");
+                            $"Owner {seat.PlayerId} {pile.Zone}: the actual top of a full stack stays off every mat");
                     }
                     if (!frame.IsLocal) {
                         var corners = home.Apply(geometry.PlaymatSurface!.Value).Corners;
                         var edge = frame.IsFar ? (corners[0] + corners[1]) / 2 : (corners[2] + corners[3]) / 2;
                         float distance = frame.IsFar ? edge.Y - frame.Hero.Y : frame.Hero.Y - edge.Y;
-                        check(Math.Abs(frame.Hero.X - edge.X) < 1 && distance is >= 60 and <= 146,
+                        float offset = frame.IsFar ? 0 : frame.Center.X < 800 ? -80 : 80;
+                        check(Math.Abs(frame.Hero.X - edge.X - offset) < 1 && distance is >= 60 and <= 170,
                             "Each remote identity anchor remains directly beside its own actual home-painted mat edge, rather than on a detached screen rail");
                     }
                 }
@@ -316,9 +321,9 @@ internal static class LargeTableChecks
         var paintedBounds = new Rectangle((int)paintedCorners.Min(point => point.X), (int)paintedCorners.Min(point => point.Y),
             (int)MathF.Ceiling(paintedCorners.Max(point => point.X) - paintedCorners.Min(point => point.X)),
             (int)MathF.Ceiling(paintedCorners.Max(point => point.Y) - paintedCorners.Min(point => point.Y)));
-        check(paintedBounds.Width >= 1500 && paintedBounds.Top is >= 230 and <= 300
-                && paintedBounds.Bottom is >= 640 and < 720,
-            "The actual painted larger table fills the usable arena width and reaches the near seat, rather than shrinking between detached HUD rails");
+        check(paintedBounds.Width >= 1500 && paintedBounds.Top is >= 200 and <= 260
+                && paintedBounds.Bottom is >= 680 and < 760,
+            "The actual painted larger table fills the usable arena width and reaches the near seat, rather than shrinking between detached HUD rails: " + paintedBounds + "; " + home);
         check(run.View.ReadoutPlans.Count == count - 1 && accepted.Players.Where(player => player.Id != accepted.ViewerId)
                 .All(player => {
                     string relationship = SeatReadoutPlan.RelationshipLabel(accepted, player.Id);

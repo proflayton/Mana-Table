@@ -37,19 +37,18 @@ internal static class SeatZoneChecks
                 var station = geometry.ZoneStation;
                 string context = $"{count} players, viewer {viewer}, owner {seat.PlayerId}";
                 var mat = geometry.PlaymatPlacement!.Value;
-                bool belongs = station != null && (seat.Index == 3
-                    ? PlayerPlaymat.TabletopPlacement.Contains(station.Placement)
-                        && station.Placement.Right <= mat.Left && mat.Left - station.Placement.Right <= PlayerPlaymat.MinimumGap
-                        && scene.Seats.Where(other => other.PlayerId != seat.PlayerId).All(other => {
-                            var foreign = other.Geometry.PlaymatPlacement!.Value;
-                            return station.Placement.Top > foreign.Bottom
-                                && GapSquared(station.Placement, mat) < GapSquared(station.Placement, foreign);
-                        })
-                    : mat.Contains(station.Placement));
+                bool belongs = station != null && scene.TabletopPlacement.Contains(station.Placement)
+                    && !mat.Intersects(station.Placement)
+                    && GapSquared(station.Placement, mat) <= PlayerPlaymat.MinimumGap * PlayerPlaymat.MinimumGap
+                    && scene.Seats.Where(other => other.PlayerId != seat.PlayerId).All(other => {
+                        var foreign = other.Geometry.PlaymatPlacement!.Value;
+                        return !station.Placement.Intersects(foreign)
+                            && GapSquared(station.Placement, mat) < GapSquared(station.Placement, foreign);
+                    });
                 check(station != null && station.PlayerId == seat.PlayerId && belongs
                         && station.Piles.SequenceEqual(geometry.Piles)
                         && station.Commanders.SequenceEqual(geometry.Commanders),
-                    context + ": one current seat owns the exact personal station; the near row sits on wood alongside and closest to its own mat, beyond every foreign mat's near edge");
+                    context + ": every personal station sits on wood outside every mat and closest to its owner's battlefield");
                 if (station == null) continue;
                 if (seat.Index == 3) check(geometry.Hero.X == mat.Center.X,
                     context + ": the local portrait stays centered on its own mat and held-hand viewpoint");
@@ -63,13 +62,15 @@ internal static class SeatZoneChecks
                         && faces.All(face => face.IsProjected && Math.Abs(face.Angle - PlayerPlaymat.Facing(seat.Index, count == 2)) < .001f
                             && TableSurfaceProjectionChecks.InPlacement(station.Placement, face)),
                     context + ": distinct piles and both authorized commanders lie within their own personal area and retain physical seat facing, including upright duel faces");
-                check(faces.All(face => scene.Seats.Where(other => other.PlayerId != seat.PlayerId)
+                check(faces.All(face => scene.Seats
                         .All(other => !TableSurfaceProjectionChecks.Overlap(face, other.Geometry.PlaymatSurface!.Value)))
                         && station.Piles.Select(pile => pile.Caption!.Value).Append(station.CommandLabel)
-                            .All(caption => scene.Seats.Where(other => other.PlayerId != seat.PlayerId)
+                            .All(caption => scene.Seats
                                 .All(other => !TableSurfaceProjectionChecks.Overlap(new Pose(caption.Center.ToVector2(), caption.Size.ToVector2()),
                                     other.Geometry.PlaymatSurface!.Value))),
-                    context + ": no station card or upright zone caption borrows another player's mat");
+                    context + ": no station card or upright zone caption occupies any player's mat, including its owner's; "
+                        + JsonSerializer.Serialize(faces.Where(face => scene.Seats.Any(other => TableSurfaceProjectionChecks.Overlap(face, other.Geometry.PlaymatSurface!.Value)))
+                            .Select(face => face.Bounds)));
                 var exposed = station.Commanders.Select(card => (Id: card.Id, card.Pose))
                     .Concat(station.Piles.Select(pile => (Id: pile.Zone, Pose: PileGeometry.Create(pile, 100).Top))).ToArray();
                 check(exposed.All(face => exposed.Where(other => other.Id != face.Id)
@@ -418,7 +419,7 @@ internal static class SeatZoneChecks
     private static TableScene Scene(GameSnapshot state) => TableScene.Build(state, new(-100, -100), null, null,
         false, CardPresentation.IsResource, sharedTableStudy: true);
 
-    private static GameSnapshot State(int count, int viewer)
+    internal static GameSnapshot State(int count, int viewer)
     {
         var baseline = FourPlayerTableScenario.Create()[0].Snapshot;
         Card Face(string id, string name) => new() { VisualId = id, CombatId = id, Name = name, Type = "Creature", Power = 2, Toughness = 2 };

@@ -2639,10 +2639,11 @@ final measured pieces stay inside their own portrait region. Owner readouts
 reserve a stable source pocket before external playable-card placement, avoiding
 a cycle between those layouts.
 
-The source prototype after 0.2.326 gives command cards and the library,
-graveyard and exile piles one `SeatZoneLayout` in the existing personal area of
-each opponent mat. The local seat uses one near-left row alongside its mat,
-leaving the portrait centered above the hand. It binds the current player ID,
+The corrected source candidate gives command cards and the library, graveyard
+and exile piles one `SeatZoneLayout` on the wood outside every mat. Far seats
+use an outer row; side seats use an outer column with upright captions above
+their piles. The local seat retains its near-left row, leaving the portrait
+centered above the hand. It binds the current player ID,
 distinct piles, both actual commander occurrences and upright captions to that
 seat's physical frame. `PileGeometry`
 prepares the exposed top, layers, caption, quantity, exact hit and reservation.
@@ -2659,12 +2660,21 @@ cards reset that placement policy. Close, draw and departure transitions use the
 same current pile top; a departure interpolates all projected-pose fields.
 Moving station objects join canonical camera footprints and are excluded from
 fixed obstacles. Fixed readout preparation does not chase the current camera.
+Focus enlarges the complete setup when it fits; if a longer external row would
+force a zoom-out, it frames the battlefield in the clear shared workspace.
+Overview and panning still reach the same adjacent physical zones. The combat
+group workspace uses those current faces and captions as placement reservations.
 
 The local portrait and phase controls retain their centered seat anchor.
 `SeatGeometry` owns that position and the separate land readout reservation.
-The mat dimensions, role packing, card dimensions, hand and counter band stay
-the same. Command name/quantity rectangles are explicit: stacked at opponent
-stations and inline beneath the local commander pair. This is an experience
+Mat dimensions, battlefield lanes, card dimensions and the counter band remain
+unchanged. `PersonalArea` is outside the canonical cloth. The wood perimeter
+supports those rows, and large-table overview framing uses the same projected
+physical corners as tabletop painting. Five/six-seat near identities leave the
+local hand room; far held backs overlap more tightly at their unchanged face
+size, with the same prepared poses used for paint and HUD clearance.
+Command name/quantity rectangles are explicit: stacked beside side stations
+and inline for near/far rows. This is an experience
 prototype with human review pending; automated ownership and input checks do
 not approve its spatial clarity.
 

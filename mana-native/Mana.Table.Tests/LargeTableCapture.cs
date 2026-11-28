@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Collections.Immutable;
 using Mana.Contracts;
 using Mana.Magic;
 using Microsoft.Xna.Framework;
@@ -15,20 +16,31 @@ internal static class LargeTableCapture
 {
     internal static void Run(string profile, Point? size, string? artCache, string captureView)
     {
-        if (captureView is not ("table" or "lobby" or "access" or "admission" or "admission-failed" or "target-restrictions"))
+        if (captureView is not ("table" or "zones" or "lobby" or "access" or "admission" or "admission-failed" or "target-restrictions"))
             throw new ArgumentOutOfRangeException(nameof(captureView));
         Directory.CreateDirectory(profile);
         new PlayPreferences { Automatic = false, ReducedMotion = true, Sounds = false }.Save(profile);
         bool targeting = captureView == "target-restrictions";
-        var state = targeting ? TargetRestrictionWireChecks.Decode(TargetRestrictionWireChecks.Wire())
+        var state = captureView == "zones" ? SeatZoneChecks.State(4, 0) : targeting ? TargetRestrictionWireChecks.Decode(TargetRestrictionWireChecks.Wire())
             : captureView == "access" ? LargeTablePlayAccessChecks.CaptureState() : LargeTableChecks.State(6, 0);
+        if (captureView == "zones") {
+            var hand = Mana.Scenarios.FourPlayerTableScenario.Create()[0].Snapshot.Viewer!.Zone("Hand");
+            state = state with { Players = state.Players.Select(player => player.Id != state.ViewerId ? player : player with {
+                Zones = player.Zones.Select(zone => zone.Name == "Hand" ? hand : zone).ToImmutableArray()
+            }).ToImmutableArray() };
+            state = state with { Players = state.Players.Select(player => player with { Zones = player.Zones.Select(zone => zone with {
+                Cards = zone.Cards.Select(card => card.Name == "Disclosed exile card"
+                    ? card with { Name = "Grizzly Bears", ArtName = "Grizzly Bears", Type = "Creature — Bear" } : card).ToImmutableArray()
+            }).ToImmutableArray() }).ToImmutableArray() };
+        }
         if (!targeting) state = LargeTableChecks.WithFarMana(LargeTableChecks.WithRemoteHandCount(state, 7));
-        string fixture = Path.Combine(profile, targeting ? "target-restriction-authored-fixture.json" : "six-seat-authored-fixture.json");
+        string fixture = Path.Combine(profile, captureView == "zones" ? "four-seat-zone-authored-fixture.json"
+            : targeting ? "target-restriction-authored-fixture.json" : "six-seat-authored-fixture.json");
         File.WriteAllText(fixture, JsonSerializer.Serialize(state));
         var engine = new InteractionScenarioEngine(); engine.Present(state);
         using var source = new MagicArtSource(artCache ?? profile);
         bool admission = captureView is "admission" or "admission-failed";
-        bool table = captureView is "table" or "access" or "target-restrictions";
+        bool table = captureView is "table" or "zones" or "access" or "target-restrictions";
         var services = table ? TestTableServices.For(engine) : CooperativeLobbyInteractionChecks.CreateCaptureServices(
             holdAdmission: admission, failAdmission: captureView == "admission-failed");
         using var window = new TableWindow(services, profile, null, null, size,
@@ -44,7 +56,7 @@ internal static class LargeTableCapture
         var cards = state.Players.SelectMany(player => player.Zones).SelectMany(zone => zone.Cards)
             .Where(card => !card.FaceDown).ToArray();
         window.Automation = targeting ? new TargetRestrictionCapture(window.TestPort, engine, cards)
-            : table ? new Capture(window.TestPort, cards) : new LobbyCapture(window.TestPort, captureView);
+            : table ? new Capture(window.TestPort, cards, state.Players.Length) : new LobbyCapture(window.TestPort, captureView);
         window.Run();
     }
 
@@ -104,7 +116,7 @@ internal static class LargeTableCapture
         }
     }
 
-    private sealed class Capture(TableWindow.Probe view, Card[] required) : ITableAutomation
+    private sealed class Capture(TableWindow.Probe view, Card[] required, int seats) : ITableAutomation
     {
         private readonly DateTime deadline = DateTime.UtcNow.AddSeconds(90);
         private bool captured;
@@ -116,10 +128,10 @@ internal static class LargeTableCapture
         public void Frame(Texture2D surface)
         {
             if (captured) { view.Exit(); return; }
-            if (!view.Loaded || view.Frame?.Scene?.Seats.Count != 6) return;
+            if (!view.Loaded || view.Frame?.Scene?.Seats.Count != seats) return;
             var missing = required.Where(card => view.Art(card) == null).Select(card => card.Name).Distinct().ToArray();
             if (missing.Length > 0 && DateTime.UtcNow < deadline) return;
-            string prefix = Path.Combine(view.Profile, "six-seat-overview");
+            string prefix = Path.Combine(view.Profile, seats == 4 ? "four-seat-overview" : "six-seat-overview");
             using (var output = File.Create(prefix + ".png")) surface.SaveAsPng(output, surface.Width, surface.Height);
             view.CaptureWindow(prefix + "-window.png");
             File.WriteAllText(prefix + ".json", JsonSerializer.Serialize(new { completeArtwork = missing.Length == 0,

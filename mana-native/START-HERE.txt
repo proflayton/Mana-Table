@@ -375,6 +375,10 @@ off also silences the cue. Routine Auto windows and repeated stack-drain alerts
 stay quiet; notices never repeat continuously while you read or decide.
 Click an opponent's portrait/name to focus that player's field when you are not
 choosing a player target. Camera movement does not select or play a card.
+Source candidate: every player's command zone, library, graveyard and exile sit
+on the wood beside their battlefield, outside the play mat. They follow the same
+seat and camera. Click a pile or its caption to inspect it; Home returns to the
+whole table. Empty zones and partner commanders keep their own fixed places.
 Zone piles open browsers containing only the cards your player can see. Your own
 graveyard, exile and command browsers can offer engine-authorized actions,
 including Flashback when available. Hidden hands show anonymous backs.
