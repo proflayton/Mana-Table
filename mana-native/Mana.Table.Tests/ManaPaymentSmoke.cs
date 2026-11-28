@@ -44,6 +44,8 @@ internal sealed class ManaPaymentSmoke : ITableAutomation
     internal static void Run(string profile, Point? dimensions, bool fixtureArt = false)
     {
         var size = dimensions ?? new Point(1000, 740); Prepare(profile);
+        foreach (var captureSize in new[] { new Point(1000, 740), new Point(1540, 980) })
+            ManaMaximumPresentationChecks.Capture(Path.Combine(profile, "mana-maximum-" + captureSize.X), captureSize);
         ICardArtSource ArtSource() => fixtureArt ? new CardReadingArtFixture() : new MagicArtSource(profile);
         var completed = new List<string>();
         var lab = new ExperienceLabSession(ManaPaymentScenario.Id);

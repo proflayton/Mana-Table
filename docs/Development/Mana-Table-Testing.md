@@ -2319,8 +2319,10 @@ updates the estimate while retaining typed X and sending no action.
 renders an authored Hydroid Krasis X prompt to `mana-maximum-window.png` and a
 regular payment to `mana-available-payment-window.png`; repeat
 with `--size 1540x980`. These fixture captures establish layout, not real rules
-or human UX approval. CI's presentation suite retains both sizes' PNGs in its
-native verification evidence artifact. Java's numeric publication check independently verifies
+or human UX approval. CI's mana-payment UI suite renders both sizes after loading
+its software graphics driver and retains their PNGs in native UI evidence.
+The headless presentation lane keeps its four graphics-free modes.
+Java's numeric publication check independently verifies
 that the owning public prompt and private numeric facts share the retained copy.
 
 Numeric investment checks use typed announcement ownership and read-only

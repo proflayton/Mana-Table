@@ -312,10 +312,6 @@ jobs:
                 $elapsed.Stop()
                 @{ phase=$mode; seconds=$elapsed.Elapsed.TotalSeconds } | ConvertTo-Json -Compress
               }
-              foreach ($size in @('1000x740','1540x980')) {
-                dotnet ./dist/ci-inputs/harness/Mana.Table.Tests.dll --capture-mana-maximum --size $size --profile ("dist/mana-maximum-" + $size + "-checks")
-                if ($LASTEXITCODE -ne 0) { throw "Mana maximum capture failed: $size" }
-              }
             }
             'engine' {
               dotnet ./dist/ci-inputs/harness/Mana.Table.Tests.dll --smoke-headless-engine --engine-jar $env:MANA_NATIVE_FIXTURE_LAUNCHER --production-engine-jar (Join-Path $env:MANA_NATIVE_PACKAGE 'engine/forge-engine.jar') --engine-resources (Join-Path $env:MANA_NATIVE_PACKAGE 'engine') --source-revision $env:GITHUB_SHA --source-manifest dist/ci-inputs/ci-engine-manifest.json --profile dist/headless-engine-checks
@@ -392,7 +388,6 @@ jobs:
             dist/*-checks/**/*.json
             dist/*-checks/**/*.log
             dist/*-checks/**/*.jsonl.gz
-            dist/mana-maximum-*-checks/*.png
             dist/*-checks/**/whole-seat-ai-public.jsonl
             dist/ci-inputs/ci-engine-manifest.json
             dist/ci-inputs/ci-harness-manifest.json
