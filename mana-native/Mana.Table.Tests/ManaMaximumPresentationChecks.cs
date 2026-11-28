@@ -94,6 +94,7 @@ internal static class ManaMaximumPresentationChecks
 
     internal static void Capture(string profile, Point? size)
     {
+        Directory.CreateDirectory(profile);
         new PlayPreferences { Automatic = false, ReducedMotion = true, Sounds = false, TextScale = 1.3f }.Save(profile);
         var engine = new InteractionScenarioEngine(); engine.Present(Example());
         using var window = new TableWindow(TestTableServices.For(engine), profile, null, null, size,
