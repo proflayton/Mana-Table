@@ -216,9 +216,9 @@ public sealed partial class ClientSession
     }
     public bool AcceptLobby(Lobby state) => !Closed && Lobby != null && state.TableId == Lobby.TableId
         && lobbyReplica.Accept(state, lobbyReplica.Epoch);
-    public void Reset() { CancelMatchProgressRepair(); RevokeObservationIngress(); StopFiniteIntent(); CancelAdvance(); SourceActions.Clear(); pendingSettings.Clear(); RetirePendingForeground(ClientDiagnosticFailure.Superseded); recovery = recovery with { LastFailure = null }; LastCleanupFailure = null; BeginCommand(); Accept(null); }
+    public void Reset() { operations.Active?.Exchange.Retire(); CancelMatchProgressRepair(); RevokeObservationIngress(); StopFiniteIntent(); CancelAdvance(); SourceActions.Clear(); pendingSettings.Clear(); RetirePendingForeground(ClientDiagnosticFailure.Superseded); recovery = recovery with { LastFailure = null }; LastCleanupFailure = null; BeginCommand(); Accept(null); }
     private bool Accept(GameSnapshot? state, long epoch, ObservationIngress? ingress = null, bool commandObservation = false,
-        ClientFailurePhase? observationFailurePhase = null, ClientFailureContext? failureContext = null)
+        ClientFailurePhase? observationFailurePhase = null, ClientFailureContext? failureContext = null, bool completeOperation = false)
     {
         bool diagnosticAccepted = false, diagnosticAudience = false, diagnosticReported = false;
         GameSnapshot? diagnosticPrevious = State;
@@ -294,6 +294,9 @@ public sealed partial class ClientSession
         catch (CommandExchangeException error) { ReportFailure(error, error.Phase, error.Context); return false; }
         // Revocation and state commit share one boundary. Notification runs
         // outside it, so callbacks cannot block a background source on the gate.
+        // The accepted replica owns the result before observers run. A failing
+        // presentation subscriber cannot turn an admitted receipt into a retry.
+        if (completeOperation) failureContext?.Exchange?.Publish(true);
         History.Observe(state);
         diagnosticAccepted = true;
         diagnosticReported = true;
@@ -410,18 +413,20 @@ public sealed partial class ClientSession
             && (!withLobby || ReferenceEquals(lobbyOwner, lobbyReplica));
         _ = Task.Run(async () => {
             try {
-                var lobby = withLobby ? await (setup ?? throw new InvalidOperationException("No lobby connection")).LobbyAsync() : null;
+                var lobby = withLobby ? await Mana.Runtime.ProviderWork.RunAsync(_ =>
+                    (setup ?? throw new InvalidOperationException("No lobby connection")).LobbyAsync(),
+                    Mana.Runtime.GameplayExchange.ProviderLimit, time) : null;
                 GameSnapshot? state;
                 try {
                     Task<GameSnapshot?> observation;
-                    lock (observationGate) {
-                        if (Closed || !OwnsObservation()) return;
+                    observation = Mana.Runtime.ProviderWork.RunAsync(_ => { lock (observationGate) {
+                        if (Closed || !OwnsObservation()) return Task.FromResult<GameSnapshot?>(null);
                         // Forge captures its provider read lease synchronously.
                         // An old worker must not begin that read after a command
                         // advances the session epoch under this same gate.
-                        observation = !withLobby || lobby?.MatchActive == true
+                        return !withLobby || lobby?.MatchActive == true
                             ? connection.ObserveAsync() : Task.FromResult<GameSnapshot?>(null);
-                    }
+                    } }, Mana.Runtime.GameplayExchange.ProviderLimit, time);
                     state = await observation;
                 }
                 // Discovery produced no observation or command receipt. Keep the
@@ -591,7 +596,7 @@ public sealed partial class ClientSession
         StopFiniteIntent(); CancelAdvance(); SourceActions.Close(); History.Close(); pendingSettings.Clear();
         RetirePendingForeground(ClientDiagnosticFailure.Closed);
         lock (observationGate) {
-            Closed = true; RevokeObservationIngress(); BeginCommand();
+            Closed = true; operations.Active?.Exchange.Retire(); RevokeObservationIngress(); BeginCommand();
             if (operations.Active is { WireCompleted: true } completed) operations.Release(completed);
         }
         var context = ClientFailureContext.Capture(replica.Epoch, State);

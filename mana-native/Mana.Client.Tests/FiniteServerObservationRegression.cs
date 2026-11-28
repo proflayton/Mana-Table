@@ -140,15 +140,15 @@ internal static class FiniteServerObservationRegression
         using var stop = new CancellationTokenSource();
         var run = context.Enter(() => runner.RunFiniteAsync(initial, intent, (_, _) => port.Reads >= 3, null, stop.Token));
         try {
+            await Until(() => clock.Pending == 1 && port.Reads == 1, context.DrainAll);
             check(clock.Pending == 1 && port.Reads == 1, "The passive-payment control begins with the real acknowledged-grant wait");
             clock.Advance(50);
-            // Pump only the continuation already made ready by the fake timer.
-            // A newly introduced System10ms wait would leave this work unfinished,
-            // even if its callback later posts another continuation.
-            if (!run.IsCompleted) context.DrainOne();
+            // Provider calls are isolated on workers. Drain their actual
+            // completions without advancing the scheduling clock again.
+            await Until(() => run.IsCompleted, context.DrainAll);
             check(run.IsCompletedSuccessfully && port.Commands is [GrantFiniteStackYield, CancelPayment]
                     && port.ReadStarts.SequenceEqual([0L, 50L, 50L]) && clock.Pending == 0,
-                "A payment returned by a passive read dispatches its certified Cancel and immediate readback in that same continuation, without a new10ms or50ms wait");
+                "A payment returned by a passive read dispatches its certified Cancel and readback without another scheduling-clock delay");
             await run;
         } finally {
             stop.Cancel();

@@ -102,7 +102,7 @@ public sealed partial class ClientSession
                     finiteRevocations.Remove((pending.Command.GameId, pending.Command.GrantId));
                 }
                 if (State is { } current && current.Id == next.Id && current.ViewerId == next.ViewerId)
-                    Accept(next, context.Epoch!.Value, failureContext: context);
+                    Accept(next, context.Epoch!.Value, failureContext: context, completeOperation: true);
             });
         });
     }

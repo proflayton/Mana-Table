@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Mana.Contracts;
+using Mana.Runtime;
 
 namespace Mana.Client;
 
@@ -33,7 +34,7 @@ public sealed class ExecutionCursor
     // The same rule can validate a worker's immutable last-read prefix before
     // another command, without reading or mutating the owner-thread cursor.
     internal static void ValidateProgress(GameSnapshot? previous, GameSnapshot? state)
-        => ValidateProgress(previous?.Id ?? "", previous?.ViewerId ?? -1, previous?.Executions?.LastSequence ?? 0, state);
+        => GameplayObservation.ValidateExecutions(previous, state);
 
     private static void ValidateProgress(string gameId, int viewerId, long sequence, GameSnapshot? state)
     {

@@ -2,6 +2,16 @@
 
 ## Match liveness and bounded recovery
 
+**Source candidate:** `Mana.Client.Tests --gameplay-lifecycle-checks` injects the
+same rejected/unknown dispatch, provider timeout, foreign audience and malformed
+execution readback through the actual human session and AI host adapters. Shared
+core checks cover partial batch acknowledgement, publication exactly once,
+retired-owner late facts and a provider cancellation callback which blocks after
+the owner has timed out or canceled. These checks run in the default client CI
+inventory. They verify infrastructure failure handling; the packaged JVM journeys
+below separately establish real rules progress. The release harness overlays the
+actual packaged `Mana.Runtime` assembly alongside the policy and adapter assemblies.
+
 `Mana.Client.Tests --match-liveness-checks` runs deterministic monotonic-clock
 checks for lost prompts, publication churn, staged progress, simultaneous human
 choices, explicit human attention waits, blocked repair providers, stale reads

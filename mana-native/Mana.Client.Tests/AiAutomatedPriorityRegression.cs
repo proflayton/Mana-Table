@@ -582,7 +582,7 @@ internal static class AiAutomatedPriorityRegression
                     && policy.Calls == 0 && port.Commands.Count == 0 && host.LastFault == null,
                     "An already registered inactive observer reads an ongoing table independently of policy consent: " + mode + "/" + status);
                 port.State = port.State with { Status = "finished", Revision = port.State.Revision + 1,
-                    StackInterruptionVersion = 2, PriorityObservation = port.State.PriorityObservation! with {
+                    BoardRevision = 3, StackInterruptionVersion = 2, PriorityObservation = port.State.PriorityObservation! with {
                         BoardRevision = 3, PublicActivitySequence = 32 } };
                 await host.StepAsync();
                 check(port.Controls.Count == 1 && policy.Calls == 0 && port.Commands.Count == 0,

@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net9.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
-  <ItemGroup><ProjectReference Include="../Mana.Contracts/Mana.Contracts.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../Mana.Contracts/Mana.Contracts.csproj" /><ProjectReference Include="../Mana.Runtime/Mana.Runtime.csproj" /></ItemGroup>
   <ItemGroup><PackageReference Include="Velopack" Version="1.2.161" /></ItemGroup>
 </Project>
