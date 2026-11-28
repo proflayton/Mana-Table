@@ -37,7 +37,7 @@ public sealed partial class ClientSession
             var next = await exchange.ObserveAsync(current);
             return new OwnerCompletion.CurrentOnlyAction(() => {
                 if (State?.Id != current.Id || State.ViewerId != current.ViewerId) return;
-                Accept(next, epoch, observationFailurePhase: ClientFailurePhase.Observation, failureContext: context);
+                Accept(next, epoch, observationFailurePhase: ClientFailurePhase.Observation, failureContext: context, completeOperation: true);
             });
         }, (context, failure) => {
                 if (State?.Id == current.Id && State.ViewerId == current.ViewerId) {

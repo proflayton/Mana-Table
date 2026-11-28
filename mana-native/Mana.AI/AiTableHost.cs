@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Mana.Contracts;
+using Mana.Runtime;
 
 namespace Mana.AI;
 
@@ -32,7 +33,8 @@ public sealed partial class AiTableHost(IAutomatedSeatProvider provider, Func<in
     private readonly CancellationTokenSource lifetime = new();
     private readonly HashSet<string> faultedGames = [];
     private readonly Dictionary<(string Game, int Seat), AiDecisionStamp> rejected = [];
-    private sealed record AwaitingObservation(long Started, AiFailure Evidence);
+    private long exchangeGeneration;
+    private sealed record AwaitingObservation(long Started, AiFailure Evidence, GameplayExchange Exchange, GameSnapshot Previous);
     private readonly Dictionary<(string Game, int Seat), AwaitingObservation> awaitingObservation = [];
     private readonly Dictionary<(string Game, int Seat), (long Revision, long Board)> publicReadProgress = [];
     private readonly Dictionary<string, ImmutableHashSet<int>> publicReadRosters = [];
@@ -92,6 +94,20 @@ public sealed partial class AiTableHost(IAutomatedSeatProvider provider, Func<in
                 return AiHostStepOutcome.WaitForCurrentWork;
             }
             supersededSince = null;
+            // Admit the whole audience batch before it changes pacing, policy,
+            // progress watches, or any accepted-command lifecycle.
+            foreach (var item in observed) {
+                GameplayObservation.ValidateAudience(item.State, item.State.Id, item.SeatId);
+                if (awaitingObservation.TryGetValue((item.State.Id, item.SeatId), out var pending))
+                    GameplayObservation.Validate(pending.Previous, item.State);
+                else GameplayObservation.Validate(null, item.State);
+            }
+            foreach (var item in observed)
+                if (awaitingObservation.TryGetValue((item.State.Id, item.SeatId), out var pending)) {
+                    pending.Exchange.Observe(item.State, pending.Previous);
+                    if (item.State.Revision >= pending.Previous.Revision)
+                        awaitingObservation[(item.State.Id, item.SeatId)] = pending with { Previous = item.State };
+                }
             pacing?.Observe(observed.Select(item => AiTableProgress.From(item.State)).ToImmutableArray());
             if (await CheckMatchProgressAsync(observed, token).ConfigureAwait(false)) return AiHostStepOutcome.ReobserveCurrentWork;
             var active = observed.Select(item => (item.State.Id, item.SeatId)).ToHashSet();
@@ -101,7 +117,7 @@ public sealed partial class AiTableHost(IAutomatedSeatProvider provider, Func<in
                 foreach (var key in seats.Keys.Where(key => !active.Contains(key)).ToArray()) {
                     seats[key].Dispose(); seats.Remove(key);
                     rejected.Remove(key);
-                    awaitingObservation.Remove(key);
+                    FinishObservation(key, false);
                 }
             }
             bool newOwnedBoard = ObserveOwnedPublicProgress(observed, active);
@@ -139,7 +155,7 @@ public sealed partial class AiTableHost(IAutomatedSeatProvider provider, Func<in
                 // No private prompt retires this accepted-command scope. The
                 // shared progress watch owns the ensuing automatic-work wait,
                 // including when priority metadata reserves this iteration.
-                if (state.Decision == null) awaitingObservation.Remove(key);
+                if (state.Decision == null) FinishObservation(key, true);
                 try { priorityWork = await MaintainPriorityAsync(item, session, token).ConfigureAwait(false); }
                 catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
                 catch (Exception error) {
@@ -152,7 +168,7 @@ public sealed partial class AiTableHost(IAutomatedSeatProvider provider, Func<in
                     session.Observe(null); continue;
                 }
                 if (state.Status != "playing" || state.Decision == null || state.Viewer?.Eliminated != false) {
-                    awaitingObservation.Remove(key);
+                    FinishObservation(key, true);
                     session.Observe(null); continue;
                 }
                 AiDecisionFrame? frame = null;
@@ -161,7 +177,7 @@ public sealed partial class AiTableHost(IAutomatedSeatProvider provider, Func<in
                 // pauses cannot continually grant another waiting allowance.
                 if (awaitingObservation.ContainsKey(key)) {
                     frame = new(state, domain: item.Domain, semantics: item.Semantics);
-                    if (session.Observe(frame)) awaitingObservation.Remove(key);
+                    if (session.Observe(frame)) FinishObservation(key, true);
                     if (await CheckObservationProgress(key, token).ConfigureAwait(false)) { backoffRequired = true; continue; }
                 }
                 // A presentation pause never caches an answer.
@@ -183,23 +199,27 @@ public sealed partial class AiTableHost(IAutomatedSeatProvider provider, Func<in
                     continue;
                 }
                 if (session.TakeCommand() is not { } ticket) continue;
+                var exchange = new GameplayExchange(new(++exchangeGeneration, state.Id, item.SeatId), operationTime);
                 try {
-                    await AwaitProvider("execute", stop => provider.ExecuteAutomatedAsync(item.SeatId, ticket.Command, stop), token).ConfigureAwait(false);
+                    await exchange.ExecuteAsync(ticket.Command, stop => provider.ExecuteAutomatedAsync(item.SeatId, ticket.Command, stop), token).ConfigureAwait(false);
                     acceptedSubmission |= session.Report(ticket, AiExecutionReceipt.Accepted);
                     awaitingObservation[key] = new(operationTime.GetTimestamp(),
-                        ticket.FailureEvidence(AiFailureKind.ObservationNoProgress, "accepted-no-progress"));
+                        ticket.FailureEvidence(AiFailureKind.ObservationNoProgress, "accepted-no-progress"), exchange, state);
                 } catch (EngineCommandRejectedException) {
+                    exchange.Retire();
                     session.Report(ticket, AiExecutionReceipt.Rejected);
                     rejected[key] = ticket.Stamp;
                     backoffRequired = true;
                     // The engine may have advanced between observation and reply.
                     // The next iteration must observe a new scope, never replay.
                 } catch (OperationCanceledException) when (token.IsCancellationRequested) {
+                    exchange.Retire();
                     // Cancellation stops waiting. A dispatched command may still
                     // finish; neither acceptance nor a safe retry is inferred.
                     session.Report(ticket, AiExecutionReceipt.Unknown);
                     throw;
                 } catch (Exception error) {
+                    exchange.Retire();
                     session.Report(ticket, AiExecutionReceipt.Unknown);
                     await FaultAsync(state.Id, item.SeatId, "execution-unknown", token, error, session.View.Failure).ConfigureAwait(false);
                     backoffRequired = true;
@@ -285,10 +305,16 @@ public sealed partial class AiTableHost(IAutomatedSeatProvider provider, Func<in
     {
         if (!awaitingObservation.TryGetValue(key, out var awaiting)
             || operationTime.GetElapsedTime(awaiting.Started) < ObservationTimeout) return false;
-        awaitingObservation.Remove(key);
+        FinishObservation(key, false);
         await FaultAsync(key.Game, key.Seat, "accepted-no-progress", cancellation,
             new TimeoutException("The automated decision did not advance after an accepted command."), awaiting.Evidence).ConfigureAwait(false);
         return true;
+    }
+
+    private void FinishObservation((string Game, int Seat) key, bool published)
+    {
+        if (!awaitingObservation.Remove(key, out var pending)) return;
+        if (published) pending.Exchange.Publish(true); else pending.Exchange.Retire();
     }
 
     private async Task FaultAsync(string game, int seat, string reason, CancellationToken cancellation,
@@ -297,6 +323,7 @@ public sealed partial class AiTableHost(IAutomatedSeatProvider provider, Func<in
         LastFault = new(game, seat, reason) { Failure = failure };
         ReportDiagnostic(LastFault, error);
         faultedGames.Add(game);
+        foreach (var key in awaitingObservation.Keys.Where(key => key.Game == game).ToArray()) FinishObservation(key, false);
         try { await WithdrawPriorityGameAsync(game, cancellation).ConfigureAwait(false); }
         catch (Exception withdrawal) { ReportDiagnostic(new(game, seat, "priority-withdrawal-unknown"), withdrawal); }
         await AwaitProvider("fault-report", stop => provider.ReportAutomationFaultAsync(game, seat, reason, stop), cancellation).ConfigureAwait(false);
@@ -307,20 +334,8 @@ public sealed partial class AiTableHost(IAutomatedSeatProvider provider, Func<in
 
     private async Task<T> AwaitProvider<T>(string operation, Func<CancellationToken, Task<T>> begin, CancellationToken cancellation)
     {
-        using var deadline = new CancellationTokenSource(ProviderTimeout, operationTime);
-        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellation, deadline.Token);
-        var token = stopping.Token;
-        // A provider can ignore cancellation or block before returning its Task.
-        // Its late completion has no host authority, and faults remain observed.
-        var pending = Task.Run(() => { token.ThrowIfCancellationRequested(); return begin(token); });
-        _ = pending.ContinueWith(task => { _ = task.Exception; }, CancellationToken.None,
-            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-        try {
-            var result = await pending.WaitAsync(token).ConfigureAwait(false);
-            token.ThrowIfCancellationRequested();
-            return result;
-        }
-        catch (OperationCanceledException error) when (deadline.IsCancellationRequested && !cancellation.IsCancellationRequested) {
+        try { return await ProviderWork.RunAsync(begin, ProviderTimeout, operationTime, cancellation).ConfigureAwait(false); }
+        catch (TimeoutException error) {
             throw new TimeoutException("The automated provider did not complete its " + operation + " operation in time.", error);
         }
     }
@@ -376,7 +391,7 @@ public sealed partial class AiTableHost(IAutomatedSeatProvider provider, Func<in
                     // A failed negative receipt leaves server consent uncertain,
                     // but it cannot retain local policy work or reusable tickets.
                     lock (seats) { foreach (var seat in seats.Values) seat.Dispose(); seats.Clear(); }
-                    awaitingObservation.Clear();
+                    foreach (var key in awaitingObservation.Keys.ToArray()) FinishObservation(key, false);
                     publicReadProgress.Clear(); publicReadRosters.Clear();
                     publicReadOwners.Clear(); publicReadBaselines.Clear();
                 }

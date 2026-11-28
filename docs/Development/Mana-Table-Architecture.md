@@ -553,6 +553,43 @@ input flag before waiting/cleanup callbacks. Accepted queued OK/Cancel commands
 recheck the exact active input and cannot restore a consumed question. Mulligan
 inputs retain their separate lifecycle.
 
+## Shared gameplay lifecycle
+
+**Source candidate:** `Mana.Runtime.GameplayExchange` is the common lifecycle
+used by human `ClientSession` operations and `AiTableHost` submissions. An owner
+captures its generation, game and viewer. Each dispatch retains acknowledgement
+separately from validated observation and final owner-side publication. A later
+rejected command in a multi-command continuation cannot erase an earlier accepted
+command. Readback failures after dispatch remain uncertain; they never grant replay.
+Publication requires validated readback and is terminal and idempotent. Retired
+owners may retain returned facts for discard diagnostics, but cannot publish or
+dispatch another action. Intermediate streamed observations do not complete a
+continuation; its owner still controls the final handoff.
+
+`GameplayObservation` validates audience, execution chronology, restoration,
+finite-yield, priority-continuation, participation and progress facts before either
+adapter uses readback. Each adapter additionally admits the result against its
+current owner and retained high-water marks. AI batches validate completely before
+changing pacing or policy state. Human presentation callbacks run after the
+accepted replica and its final publication receipt have committed.
+
+`ProviderWork` puts synchronous provider entry on a worker and bounds the owner's
+wait to 45 seconds. The provider has a separate cancellation token: its cancellation
+callbacks cannot block the owner's timeout or teardown. Timeout does not prove
+that the underlying provider stopped or that a command failed to run. Late faults
+are observed, uncertainty is retained and recovery observes fresh authority.
+Ordinary client polls and automatic repair also use this runner. No deadline
+answers a human choice or consumes a rules input.
+
+This lifecycle surrounds the authoritative Forge state boundary; it is not the
+MTG rules stack. Mana abilities, replacement effects, state-based actions, input
+choices and observation reads retain their proper rules and ownership paths.
+Completion here means validated handoff, not resolution of a spell or the game.
+The existing `MatchProgressWatch` separately monitors automatic rules progress,
+permits one safe repair and reports a fault when progress cannot be restored.
+Human gestures, AI policy evaluation and host-only consent retain their separate
+ports. There is no wire protocol or saved-data migration for this internal change.
+
 ## AI policy boundary
 
 AI seats use `Mana.AI` through the same scoped decisions as human players;
@@ -566,7 +603,7 @@ reasoned decisions. The scope is replacing the entire seat's strategic behavior,
 including opening hands, sequencing, payment choices, combat and required effects.
 Build the framework first; replacing targeting alone is not that migration.
 
-`Mana.AI` references the provider-neutral `Mana.Contracts` and `Mana.Planning`
+`Mana.AI` references the provider-neutral `Mana.Contracts`, `Mana.Runtime` and `Mana.Planning`
 libraries, with no renderer or rules-engine dependency.
 It reuses all fifteen typed decision families and semantic commands, checks exact
 source-offer membership, owns per-input budgets and bounded seat-private history,
@@ -1158,6 +1195,7 @@ never cross-provider replay commands.
 | --- | --- |
 | Rules provider and adapter | Legal actions, decision constraints, costs, targets, resolution, effective state, event-time results and viewer filtering. `forge-api` and `Mana.Forge` translate Forge into the shared contracts. |
 | `Mana.Contracts` and `Mana.Client` | Provider-neutral state, scoped actions/decisions, command scheduling, observation ordering and stale-result rejection. Opaque handles grant only their declared current authority. |
+| `Mana.Runtime` | Shared gameplay exchange ownership, bounded provider waits, acknowledgement/uncertainty retention, observation validation and terminal publication/retirement. References only `Mana.Contracts`. |
 | `Mana.Planning` | Bounded read-only mana assignment and resource-scope validation shared by policy and presentation; no action execution or rules legality. |
 | `Mana.Magic`, `Mana.Game` and `Mana.Renderer` | Magic presentation language, local inspection/focus, gestures, grouping, layout and visual timing. These layers consume permissions; they do not establish rules legality. |
 | `Mana.Table` | Shipping composition, provider lifetime, installation health and update bootstrap. |

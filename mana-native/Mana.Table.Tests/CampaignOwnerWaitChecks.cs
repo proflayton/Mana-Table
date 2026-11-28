@@ -103,12 +103,13 @@ internal static class CampaignOwnerWaitChecks
         var due = CampaignOwnerWait.Bound(TimeSpan.FromSeconds(180), null, client.TimeUntilSynchronizationHealthCheck);
         var waking = CampaignOwnerWait.WaitAsync(due, inbox.WaitForQueuedWorkAsync, client, clock: clock);
         clock.Advance(TimeSpan.FromSeconds(5));
-        check(!waking.IsCompleted && !client.NeedsRecovery && clock.PendingTimers == 1,
+        // One passive health wake and the independent provider deadline.
+        check(!waking.IsCompleted && !client.NeedsRecovery && clock.PendingTimers == 2,
             "A held ordinary poll preserves the existing strict greater-than-five-seconds health threshold without an idle spin at equality");
         clock.Advance(TimeSpan.FromMilliseconds(1));
         await waking.WaitAsync(TimeSpan.FromSeconds(5));
         check(client.NeedsRecovery && client.TimeUntilSynchronizationHealthCheck == TimeSpan.Zero
-                && client.Polling && clock.PendingTimers == 0 && port.Reads == 1,
+                && client.Polling && clock.PendingTimers == 1 && port.Reads == 1,
             "A missing poll completion wakes the passive campaign health check at its original deadline instead of sleeping to the 180 s match cutoff");
         client.Close();
         check(client.TimeUntilSynchronizationHealthCheck == null, "Closing the owner retires its synchronization-health deadline");

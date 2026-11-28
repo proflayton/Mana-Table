@@ -1,4 +1,5 @@
 using Mana.Contracts;
+using Mana.Runtime;
 
 namespace Mana.Client;
 
@@ -11,6 +12,11 @@ public enum ClientRecoveryState { Ready, ReconciliationRequired, CommandUncertai
 public sealed record ClientFailureContext(long? Epoch, string? GameId, int? ViewerId,
     long? Revision, long? BoardRevision, string? DecisionId)
 {
+    internal GameplayExchange? Exchange { get; init; }
+    // Runtime ownership is not part of the immutable diagnostic value.
+    public bool Equals(ClientFailureContext? other) => other != null && Epoch == other.Epoch && GameId == other.GameId
+        && ViewerId == other.ViewerId && Revision == other.Revision && BoardRevision == other.BoardRevision && DecisionId == other.DecisionId;
+    public override int GetHashCode() => HashCode.Combine(Epoch, GameId, ViewerId, Revision, BoardRevision, DecisionId);
     internal static ClientFailureContext Capture(long? epoch, GameSnapshot? state)
         => new(epoch, state?.Id, state?.ViewerId, state?.Revision, state?.BoardRevision, state?.Decision?.Id);
 }

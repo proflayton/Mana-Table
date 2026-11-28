@@ -328,7 +328,7 @@ test('native consumers check out only their source dependencies while producers 
     ['installer-lifecycle', jobs.get('installer-lifecycle'), ['mana-native/ci', 'mana-native/installer']],
     ['managed-updates', jobs.get('managed-updates'), ['mana-native/ci', 'mana-native/installer']],
     ['update-installer', jobs.get('update-installer'), ['mana-native/ci', 'mana-native/installer']],
-    ['sdk-updates', jobs.get('sdk-updates'), ['mana-native/ci', 'mana-native/updates', 'mana-native/Mana.Update.Lifecycle.Tests', 'mana-native/Mana.Client', 'mana-native/Mana.Contracts']],
+    ['sdk-updates', jobs.get('sdk-updates'), ['mana-native/ci', 'mana-native/updates', 'mana-native/Mana.Update.Lifecycle.Tests', 'mana-native/Mana.Client', 'mana-native/Mana.Contracts', 'mana-native/Mana.Runtime']],
     ['production installer', nativeJobs('mana-table-native-installer.yml').get('build'), ['mana-native/ci', 'mana-native/installer', 'scripts/mana-table']]
   ];
   for (const [name, job, directories] of cases)
@@ -419,7 +419,7 @@ test('the producer builds the source-bound harness before sharing immutable arti
   const shared = onlyStep(/name: mana-native-ui-inputs-/, 'Share the checked harness');
   assert.ok(packaged.index < manifest.index && manifest.index < shared.index,
     'Publish the immutable harness only after overlaying the actual packaged assemblies.');
-  assert.match(packaged.source, /foreach \(\$name in @\('Mana.AI','Mana.Planning','Mana.Contracts','Mana.Forge'\)\)/);
+  assert.match(packaged.source, /foreach \(\$name in @\('Mana.AI','Mana.Planning','Mana.Contracts','Mana.Runtime','Mana.Forge'\)\)/);
   assert.match(packaged.source, /Copy-Item "dist\/package\/\$name.dll" dist\/harness/);
   assert.match(shared.source, /dist\/forge-engine-fixtures.jar/);
   assert.match(shared.source, /dist\/ci-source-receipt.json/);

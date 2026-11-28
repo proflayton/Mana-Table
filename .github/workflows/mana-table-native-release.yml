@@ -180,7 +180,7 @@ jobs:
           Copy-Item forge-api/target/forge-engine-fixtures.jar dist/forge-engine-fixtures.jar
           # Exercise the actual packaged policy/boundary bytes. Separate build
           # output paths can otherwise change portable-debug metadata hashes.
-          foreach ($name in @('Mana.AI','Mana.Planning','Mana.Contracts','Mana.Forge')) {
+          foreach ($name in @('Mana.AI','Mana.Planning','Mana.Contracts','Mana.Runtime','Mana.Forge')) {
             Copy-Item "dist/package/$name.dll" dist/harness
             if (Test-Path "dist/package/$name.pdb") { Copy-Item "dist/package/$name.pdb" dist/harness }
           }
@@ -741,6 +741,7 @@ jobs:
             mana-native/Mana.Update.Lifecycle.Tests
             mana-native/Mana.Client
             mana-native/Mana.Contracts
+            mana-native/Mana.Runtime
           sparse-checkout-cone-mode: true
       - uses: actions/setup-dotnet@v6
         with:

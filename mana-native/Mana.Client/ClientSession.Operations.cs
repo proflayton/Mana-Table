@@ -1,4 +1,5 @@
 using Mana.Contracts;
+using Mana.Runtime;
 
 namespace Mana.Client;
 
@@ -19,6 +20,7 @@ public sealed partial class ClientSession
     {
         internal bool Quiet { get; } = quiet;
         internal ClientFailureContext Context { get; } = context;
+        internal GameplayExchange Exchange => Context.Exchange!;
         internal bool WireCompleted;
         internal readonly TaskCompletionSource WireFinished = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
@@ -61,10 +63,13 @@ public sealed partial class ClientSession
     {
         if (Closed || operations.Occupied || Authority != ClientSessionAuthority.Interactive) return false;
         long epoch = quiet ? replica.Epoch : BeginCommand();
-        var context = ClientFailureContext.Capture(epoch, State);
+        var context = ClientFailureContext.Capture(epoch, State) with {
+            Exchange = new GameplayExchange(new(epoch, State?.Id, State?.ViewerId), time)
+        };
         var owner = new OperationReservation(quiet, context);
         if (!operations.TryReserve(owner)) throw new InvalidOperationException("The operation owner changed during synchronous admission.");
-        // Teardown waits for actual I/O, never a callback which requires Pump.
+        // Teardown waits for bounded provider work, never a callback requiring Pump.
+        // A timeout retires the wait; the underlying provider may still finish.
         commandTask = owner.WireFinished.Task;
         _ = Task.Run(async () => {
             Exception? failure = null; OwnerCompletion? completion = null;
@@ -75,20 +80,21 @@ public sealed partial class ClientSession
                 lock (observationGate) {
                     owner.WireCompleted = true;
                     retired = Closed;
-                    if (retired) operations.Release(owner);
+                    if (retired) { owner.Exchange.Retire(); operations.Release(owner); }
                 }
                 if (!retired) Post(() => {
-                    if (!ReferenceEquals(operations.Active, owner)) return;
+                    if (!ReferenceEquals(operations.Active, owner)) { owner.Exchange.Retire(); return; }
                     try {
                         if (failure == null && completion is OwnerCompletion.ObservedReceipt receipt) {
                             Accept(receipt.State, owner.Context.Epoch!.Value, commandObservation: receipt.CommandObservation,
-                                observationFailurePhase: receipt.FailurePhase, failureContext: owner.Context);
+                                observationFailurePhase: receipt.FailurePhase, failureContext: owner.Context, completeOperation: true);
                         } else if (!Closed && epoch == replica.Epoch) {
                             if (failure == null && completion is OwnerCompletion.CurrentOnlyAction current) current.Apply();
                             else if (failure != null && failed != null) failed(context, failure);
                             else if (failure != null) ReportFailure(failure, ClientFailurePhase.DispatchUnknown, context);
                         }
                     } finally {
+                        owner.Exchange.Retire();
                         operations.Release(owner);
                         if (!quiet) { activeSetting = null; Completed?.Invoke(); }
                     }

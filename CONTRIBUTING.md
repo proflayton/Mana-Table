@@ -15,6 +15,8 @@ interaction; moving or restyling a rejected control does not settle it.
 - **Native UI and interaction:** `mana-native/Mana.Game`, `Mana.Magic`, and
   `Mana.Renderer`. Keep rules decisions in Forge; display authorized snapshots
   and answer the current prompt. Shared client/session logic is in `Mana.Client`.
+  `Mana.Runtime` owns the provider-neutral gameplay exchange lifecycle shared
+  by the human session and AI host; it references only `Mana.Contracts`.
 - **Native composition:** `Mana.Table` owns provider startup, lifetime and
   installation bootstrap. `Mana.Game` receives explicit service ports and cannot
   reference the provider or shipping host.

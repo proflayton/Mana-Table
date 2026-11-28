@@ -1,4 +1,5 @@
 using Mana.Contracts;
+using Mana.Runtime;
 
 namespace Mana.Client;
 
@@ -10,7 +11,6 @@ internal readonly record struct ObservationAudience(string GameId, int ViewerId)
 
     internal void Validate(GameSnapshot? state)
     {
-        if (state != null && (state.Id != GameId || state.ViewerId != ViewerId))
-            throw new IOException("The match connection returned an observation for another game or viewer.");
+        GameplayObservation.ValidateAudience(state, GameId, ViewerId);
     }
 }

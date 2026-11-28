@@ -1,4 +1,5 @@
 using Mana.Contracts;
+using Mana.Runtime;
 
 namespace Mana.Client;
 
@@ -19,18 +20,28 @@ internal sealed class CommandExchangeException(ClientFailurePhase phase, ClientF
 internal sealed class CommandExchange(IMatchConnection connection, ClientFailureContext context, ClientCommandDiagnostics? diagnostics = null,
     bool commandSubmitted = false)
 {
-    private bool submitted = commandSubmitted;
-    internal ClientFailurePhase ObservationFailurePhase => submitted ? ClientFailurePhase.ReadbackUnknown : ClientFailurePhase.Observation;
+    private readonly GameplayExchange exchange = Create(context, commandSubmitted);
+    private static GameplayExchange Create(ClientFailureContext context, bool submitted)
+    {
+        var operation = context.Exchange ?? new GameplayExchange(new(context.Epoch ?? 0, context.GameId, context.ViewerId));
+        if (submitted) operation.RetainAcknowledgement();
+        return operation;
+    }
+    private static ClientFailurePhase Phase(GameplayFailurePhase phase) => phase switch {
+        GameplayFailurePhase.DispatchRejected => ClientFailurePhase.DispatchRejected,
+        GameplayFailurePhase.DispatchUnknown => ClientFailurePhase.DispatchUnknown,
+        GameplayFailurePhase.ReadbackUnknown => ClientFailurePhase.ReadbackUnknown,
+        _ => ClientFailurePhase.Observation
+    };
+    internal ClientFailurePhase ObservationFailurePhase => Phase(exchange.ObservationFailurePhase);
 
     internal async Task ExecuteAsync(GameCommand command, ClientDiagnosticAttempt? attempt = null)
     {
         try {
-            if (diagnostics == null) await connection.ExecuteAsync(command);
-            else await diagnostics.ExecuteAsync(connection, command, attempt);
-            submitted = true;
+            await exchange.ExecuteAsync(command, _ => diagnostics == null ? connection.ExecuteAsync(command)
+                : diagnostics.ExecuteAsync(connection, command, attempt));
         } catch (Exception error) {
-            throw new CommandExchangeException(!submitted && error is EngineCommandRejectedException
-                ? ClientFailurePhase.DispatchRejected : ClientFailurePhase.DispatchUnknown, context, error);
+            throw new CommandExchangeException(Phase(exchange.Failure?.Phase ?? GameplayFailurePhase.DispatchUnknown), context, error);
         }
     }
 
@@ -38,17 +49,8 @@ internal sealed class CommandExchange(IMatchConnection connection, ClientFailure
         Action<GameSnapshot?>? validate = null)
     {
         try {
-            var next = diagnostics == null ? await connection.ObserveAsync() : await diagnostics.ObserveAsync(connection, attempt);
-            bool currentPrefix = previous == null || next == null || next.Revision >= previous.Revision;
-            if (previous != null) {
-                new ObservationAudience(previous).Validate(next);
-                if (currentPrefix) UndoFacts.ValidateProgress(previous, next);
-            }
-            ExecutionCursor.ValidateProgress(currentPrefix ? previous : null, next);
-            if (next != null) { FiniteResolutionFacts.Validate(next); FiniteStackYieldFacts.Validate(next);
-                PriorityContinuationFacts.Validate(next); HumanParticipationFacts.Validate(next); }
-            validate?.Invoke(next);
-            return next;
+            return await exchange.ObserveAsync(_ => diagnostics == null ? connection.ObserveAsync()
+                : diagnostics.ObserveAsync(connection, attempt), previous, validate);
         } catch (Exception error) {
             throw new CommandExchangeException(ObservationFailurePhase, context, error);
         }

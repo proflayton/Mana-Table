@@ -126,7 +126,7 @@ public sealed partial class ClientSession
                 return new OwnerCompletion.CurrentOnlyAction(() => {
                     if (PriorityRevoked(next, pending)) RecordPriorityRevocation(next, pending);
                     if (State is { } current && current.Id == next.Id && current.ViewerId == next.ViewerId)
-                        Accept(next, context.Epoch!.Value, failureContext: context);
+                        Accept(next, context.Epoch!.Value, failureContext: context, completeOperation: true);
                 });
             });
             return;

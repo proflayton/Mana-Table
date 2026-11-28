@@ -1,4 +1,5 @@
 using Mana.Contracts;
+using Mana.Runtime;
 
 namespace Mana.Client;
 
@@ -36,22 +37,14 @@ public sealed partial class ClientSession
         var lifetime = new CancellationTokenSource(); progressRepairLifetime = lifetime;
         var cancellation = lifetime.Token;
         StartOwnedOperation(false, async owner => {
-            using var deadline = new CancellationTokenSource(MatchProgressWatch.Limit, time);
-            using var stopping = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, cancellation);
-            var token = stopping.Token;
-            var task = Task.Run(async () => {
-                token.ThrowIfCancellationRequested();
-                await repair.ReconcileMatchProgressAsync(game, token);
-                token.ThrowIfCancellationRequested();
-                return await connection.ObserveAsync();
-            });
-            _ = task.ContinueWith(completed => { _ = completed.Exception; }, CancellationToken.None,
-                TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
             try {
-                var state = await task.WaitAsync(token);
-                token.ThrowIfCancellationRequested();
+                var state = await owner.Exchange!.ObserveAsync(async token => {
+                    await repair.ReconcileMatchProgressAsync(game, token);
+                    token.ThrowIfCancellationRequested();
+                    return await connection.ObserveAsync();
+                }, cancellation: cancellation);
                 return new OwnerCompletion.ObservedReceipt(state, ClientFailurePhase.Observation, false);
-            } catch (OperationCanceledException error) when (deadline.IsCancellationRequested) {
+            } catch (TimeoutException error) {
                 throw new EngineMatchProgressException("The game could not restore its current decision in time.", error);
             } finally {
                 Post(() => { if (ReferenceEquals(progressRepairLifetime, lifetime)) { progressRepairLifetime = null; lifetime.Dispose(); } });
