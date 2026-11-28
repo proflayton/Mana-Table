@@ -613,7 +613,7 @@ internal static class AiAutomatedPriorityRegression
         await using (var host = new AiTableHost(retired, _ => retiredPolicy, 1)) {
             await host.StepAsync(); retired.SuppressObservation = true; await host.StepAsync();
             retired.SuppressObservation = false;
-            retired.State = retired.State with { Revision = retired.State.Revision + 1, StackInterruptionVersion = 2,
+            retired.State = retired.State with { Revision = retired.State.Revision + 1, BoardRevision = 3, StackInterruptionVersion = 2,
                 PriorityObservation = retired.State.PriorityObservation! with { BoardRevision = 3, PublicActivitySequence = 32 } };
             await host.StepAsync();
             check(retired.Controls is [AutomatedPriorityControl.Acknowledge]
