@@ -82,9 +82,9 @@ public sealed class GameplayExchange(GameplayOwner owner, TimeProvider? clock = 
             lock (gate) {
                 if (inFlight || phase == GameplayPhase.Published)
                     throw new InvalidOperationException("This gameplay operation cannot admit another observation.");
+                GameplayObservation.Validate(previous, state, Owner.GameId, Owner.SeatId);
+                if (phase != GameplayPhase.Retired) phase = GameplayPhase.AwaitingPublication;
             }
-            GameplayObservation.Validate(previous, state, Owner.GameId, Owner.SeatId);
-            lock (gate) { if (phase != GameplayPhase.Retired) phase = GameplayPhase.AwaitingPublication; }
         } catch (Exception error) { RecordObservationFailure(error); throw; }
     }
 
