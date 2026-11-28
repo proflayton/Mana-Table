@@ -936,6 +936,24 @@ facts without constructing a pretend priority input or granting activation
 permission. The current Forge projection covers a partial own-battlefield and
 unrestricted-pool subset: a usable subset can witness nominal funding, but its
 absence cannot prove an overall shortfall. The actual payment remains authority.
+The owning human number prompt can carry the same captured `NumericDecision` as
+optional `NumberPayload.ManaInvestment`. Legacy providers and ordinary integer
+dialogs leave it absent. Validation binds it to the current disclosed source,
+viewer-owned resources and actual pool, rejecting action handles. No additional
+live rules query or command is introduced by rendering this context.
+
+`ManaMaximumPlanner` uses the existing bounded assignment core to estimate total
+available mana and affordable X. It counts alternatives once per physical source,
+includes floating mana, reserves a tapped initiating source, and expands every X
+while retaining fixed generic and colored requirements through the shared
+`ManaInvestmentBill`. The AI uses that same bill expansion. Unknown dependencies,
+partial funding, nominal costs and exhausted work bounds cannot certify a maximum.
+The UI marks incomplete totals with `+` and nominal X results as estimated. It
+memoizes by the immutable funding/numeric objects and number range, so a resource
+refresh updates the caption without replacing the same dialog's typed draft.
+Regular cost previews and payments use the same total beside their existing bill;
+if space is insufficient, the normal bill and controls retain precedence.
+
 An optional cast or activation with unknown affordability requires a funded
 nominal witness before this baseline policy commits. Current rules-certified
 payability remains a separate fact. The prospective action and later numeric

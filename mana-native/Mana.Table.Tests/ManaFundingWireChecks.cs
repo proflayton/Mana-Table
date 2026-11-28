@@ -16,6 +16,7 @@ internal static class ManaFundingWireChecks
     internal static void Run(Action<bool, string> check)
     {
         QuickManaWire(check);
+        NumericMaximumWire(check);
         var original = Observation();
         string originalText = original.ToJsonString();
         var state = Decode(original);
@@ -199,6 +200,41 @@ internal static class ManaFundingWireChecks
         var legacy = (JsonObject)wire.DeepClone(); ((JsonObject)legacy["actions"]![0]!).Remove("quickMana");
         check(ForgeEngine.DecodeSourceActions(JsonSerializer.SerializeToElement(legacy)).Actions.Single().QuickMana == null,
             "An older ordinary catalog omitting quick mana remains a manual action rather than receiving a guessed tap shortcut");
+    }
+
+    private static void NumericMaximumWire(Action<bool, string> check)
+    {
+        var wire = Observation(); var old = (JsonObject)wire["prompt"]!;
+        var funding = Decode(wire).Decision!.Payload as PaymentPayload;
+        var numeric = new NumericDecision(NumericDecisionPurpose.AnnounceX, "source-portrait",
+            [new(ActionCostKind.Mana, 0, false, "") { ManaSymbols = ["{X}", "{U}"] }], SemanticKnowledge.Unknown, funding!.FundingContext!);
+        wire["prompt"] = new JsonObject {
+            ["id"] = "choose-x", ["task"] = "number", ["kind"] = "number", ["min"] = 0, ["max"] = int.MaxValue,
+            ["sourceCard"] = old["sourceCard"]!.DeepClone(), ["sourceCardId"] = "source-portrait", ["sourceZone"] = "Stack",
+            ["manaInvestment"] = JsonSerializer.SerializeToNode(numeric, Wire)
+        };
+        var state = Decode(wire); var number = (NumberPayload)state.Decision!.Payload;
+        check(number.ManaInvestment is { Purpose: NumericDecisionPurpose.AnnounceX }
+                && ManaMaximumPlanner.ForX(number.ManaInvestment, number.Range) is { Value: 2, Exact: false }
+                && !GameCommandPermissions.Allows(state, new PayMana(state.Id, state.Decision.Id)),
+            "A public X announcement decodes scoped read-only funding and an estimate without acquiring payment authority");
+        var legacy = (JsonObject)wire.DeepClone(); ((JsonObject)legacy["prompt"]!).Remove("manaInvestment");
+        check(Decode(legacy).Decision!.Payload is NumberPayload { ManaInvestment: null },
+            "Legacy providers and ordinary numeric choices remain usable without a mana estimate");
+        foreach (string invalid in new[] { "source", "resource", "pool", "portrait", "action", "purpose" }) {
+            var changed = (JsonObject)wire.DeepClone(); var context = changed["prompt"]!["manaInvestment"]!;
+            switch (invalid) {
+                case "source": context["sourceCardId"] = "another-source"; break;
+                case "resource": context["funding"]!["sources"]![0]!["sourceCardId"] = "payer-source"; break;
+                case "pool": context["funding"]!["pool"]!["U"] = 2; break;
+                case "portrait": changed["prompt"]!["sourceCard"]!["key"] = "invented-action-handle"; break;
+                case "action": context["funding"]!["sources"]![0]!["routes"]![0]!["actionId"] = "injected"; break;
+                case "purpose": context["purpose"] = "Unexpected"; break;
+            }
+            check(Reject(changed), "Public X funding refuses a foreign or malformed " + invalid + " before presentation");
+        }
+        var misplaced = Observation(); misplaced["prompt"]!["manaInvestment"] = wire["prompt"]!["manaInvestment"]!.DeepClone();
+        check(Reject(misplaced), "An unrelated payment input cannot impersonate an X announcement");
     }
 
     private static JsonObject Observation(int payer = 0)

@@ -64,6 +64,7 @@ internal static class Program
         testRun |= args.Contains("--evaluate-ai-release");
         testRun |= args.Contains("--qualify-mixed-game");
         testRun |= args.Contains("--smoke-mana-payment");
+        testRun |= args.Contains("--capture-mana-maximum");
         testRun |= args.Contains("--smoke-draw-triggers");
         testRun |= args.Contains("--smoke-cluttered-changes") || args.Contains("--smoke-headless-clutter");
         testRun |= args.Contains("--smoke-priority-flow") || args.Contains("--smoke-headless-priority-flow");
@@ -99,6 +100,7 @@ internal static class Program
             if (args.Contains("--smoke-state-clarity")) { StateClaritySmoke.Run(profile, size); return 0; }
             if (args.Contains("--smoke-hand-placement")) { HandPlacementSmoke.Run(profile, size, Arg("--art-cache")); return 0; }
             if (args.Contains("--smoke-allocation")) { AllocationSmoke.Run(profile, size); return 0; }
+            if (args.Contains("--capture-mana-maximum")) { ManaMaximumPresentationChecks.Capture(profile, size); return 0; }
             if (args.Contains("--smoke-mana-payment")) {
                 if (args.Contains("--headless")) ManaPaymentSmoke.RunHeadless(profile, (passed, description) => {
                     if (!passed) throw new InvalidOperationException(description);

@@ -54,6 +54,7 @@ internal static partial class HeadlessPresentationSmoke
                 else if (group == "ai-pods") PregameFlowChecks.RunAiPods(profile, Check);
                 else if (group == "capture-png") CapturePngChecks.Run(Check);
                 else if (group == "mana-pool") CheckManaPoolPaymentClarity(profile, Check, trace, performance);
+                else if (group == "mana-maximum") { ManaFundingWireChecks.Run(Check); ManaMaximumPresentationChecks.Run(profile, Check); }
                 else if (group == "keyword-help") CheckKeywordHelp(profile, Check, trace, performance);
                 else if (group == "commander-combat") CommanderCombatWireChecks.Run(Check);
                 else if (group == "departed-defender") CheckDepartedDefender(profile, Check, trace, performance);
@@ -157,6 +158,7 @@ internal static partial class HeadlessPresentationSmoke
             CheckFinishedTable(profile, Check, trace, performance);
             ProviderIsolationChecks.Run(Check);
             ManaFundingWireChecks.Run(Check);
+            ManaMaximumPresentationChecks.Run(profile, Check);
             AutomatedWireFailureChecks.Run(profile, Check);
             PriorityResponsesProtocolProbe.RunAsync(profile, Check).GetAwaiter().GetResult();
             AutomatedPriorityProtocolProbe.RunAsync(profile, Check).GetAwaiter().GetResult();

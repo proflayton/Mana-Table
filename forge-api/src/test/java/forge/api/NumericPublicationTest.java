@@ -44,6 +44,8 @@ public class NumericPublicationTest {
                 var before = JSON.toJsonTree(raw).getAsJsonObject();
                 assertPublished(fixture.session(), before);
                 var numeric = before.getAsJsonObject("semantics").getAsJsonObject("numeric");
+                assertEquals(before.getAsJsonObject("state").getAsJsonObject("prompt").get("manaInvestment"), numeric,
+                        "The announcing player sees the same retained read-only mana context as the policy port");
                 assertEquals(symbols(numeric), List.of("{X}", "{X}"));
                 assertEquals(numeric.getAsJsonObject("funding").getAsJsonArray("sources").size(), 1);
                 assertEquals(text(numeric, "manaCostKnowledge"), "Unknown");
