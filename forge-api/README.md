@@ -1748,12 +1748,16 @@ actions reported in that same observation remain interrupting. A missing flag
 means true; clients must not infer an exemption from `kind`, phase or message.
 
 Priority prompts also expose `priorityAbilities`, with opaque ability `id`,
-prompt-scoped `sourceCardKey`, `sourceName`, `text`, and `ignoredUntilNextTurn`.
+prompt-scoped `sourceCardKey`, `sourceName`, `text`, `ignoredUntilNextTurn`, and
+optional `isSpell` (absent/false means an activation).
 `matchAction {action: "setAbilityAutoPass", sessionId, promptId, abilityId,
-ignored: true}` tells Auto to disregard that exact activated ability until the
+ignored: true}` tells Auto to disregard that exact stop until the
 start of the seat's next turn. It changes a preference without consuming priority
-or activating the card. Other abilities on the same card, another copy, playable
-spells and land plays still require a response. Incomplete scans never permit Auto.
+or playing the card. For an activation, only that ability is skipped. For a spell,
+the stop covers all casting alternatives of that exact card timestamp and zone;
+fresh copied casting abilities cannot silently lose the preference. Another
+physical copy, unskipped spells, other activations and land plays still require a
+response. The card remains manually playable. Incomplete scans never permit Auto.
 Policies expire when that seat starts its next turn, including extra turns, and
 are revoked when a subsequent scan finds that the source changed zones, instance,
 or controller. They are never saved across matches.

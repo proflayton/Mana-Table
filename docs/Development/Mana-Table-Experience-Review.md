@@ -4206,3 +4206,30 @@ between views without replacing the object. Inspect frame, printed identity,
 state overlays, exposed attachment access and the current action/result together.
 Automation and agent captures supply geometry and interaction evidence; they do
 not approve the player's ability to recognize or understand these cards.
+
+## Skipping a held spell in Auto (source candidate)
+
+The player reported repeated stops while holding March of Swirling Mist in
+0.2.516, with Auto enabled and no phase stops. The existing preference list
+accepted activated abilities but classified spells as unskippable other actions.
+The [MTGO gameplay guide](https://www.mtgo.com/getting-started/getting-started-tips-tricks)
+distinguishes ordinary response-aware passing, yielding through a turn, and an
+explicit source/effect preference with a way to remove it. Its documented
+right-click stack-ability menu is not evidence of a held-card skip feature.
+Our extension of that bounded, reversible intent to an individual held card is
+an adaptation, using the existing portrait-adjacent collapsed Auto list and
+full-card reader rather than adding persistent rows over the battlefield.
+
+The intent is to stop repeated availability prompts for one held card while
+retaining manual casting. The source is the current engine-owned stop for that
+physical card and zone. Open Auto / Stops, read March, then choose Skip this card.
+The preference change preserves priority and spends nothing; the acknowledged
+row shows skipping until the next own turn. Stop for this play reverses it.
+Casting alternatives share this copy's preference, while another copy, other
+unskipped plays, Hold, Full control, phase stops and required choices retain their
+existing behavior. Ordinary casting still enters the engine's X and cost choices.
+
+**Human review pending.** Review the exact PR candidate's March list entry,
+reader, Skip, acknowledgement, manual cast, restore and expiry. Real API games
+and native pointer checks verify scope and command behavior; they do not approve
+discoverability or establish that every Auto interruption is unwanted.

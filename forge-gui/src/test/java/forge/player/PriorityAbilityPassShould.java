@@ -104,7 +104,7 @@ public class PriorityAbilityPassShould {
         assertFalse(p.pass.hasNonIgnoredActions(p.player));
     }
 
-    @Test public void neverIgnoreSpellsLandPlaysOrIncompleteScans() {
+    @Test public void neverIgnoreUnskippedOtherActionsOrIncompleteScans() {
         Position p = new Position();
         SpellAbility mesa = p.ability(10, 101, 20, "Arid Mesa");
         p.refresh(false, true, mesa);

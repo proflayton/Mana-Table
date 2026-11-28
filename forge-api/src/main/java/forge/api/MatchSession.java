@@ -2130,7 +2130,7 @@ public final class MatchSession implements ManaTableSession, MatchEndpoint {
                             && ability.eligibleHandCardIds().contains(entry.getValue().getId()))
                     .map(Map.Entry::getKey).toList();
             return map("id", ability.id(), "sourceCardKey", sourceKey, "sourceName", ability.sourceName(),
-                    "text", ability.text(), "ignoredUntilNextTurn", ability.ignoredUntilNextTurn(),
+                    "text", ability.text(), "ignoredUntilNextTurn", ability.ignoredUntilNextTurn(), "isSpell", ability.isSpell(),
                     "eligibleHandKeys", handKeys, "handPlacementLimit", 1);
         }).toList();
     }

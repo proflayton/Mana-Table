@@ -49,7 +49,7 @@ internal sealed partial class TableApplication
 
     // Only the collapsed entry reserves table space. The explicitly opened
     // list owns overlay input; opening it never changes an engine preference.
-    private static string AbilityPassingControlLabel(int count) => $"Auto · Abilities · {count} ›";
+    private static string AbilityPassingControlLabel(int count) => $"Auto · Stops · {count} ›";
 
     private Rectangle AbilityPassingControlBounds()
     {
@@ -84,7 +84,7 @@ internal sealed partial class TableApplication
         var action = new MatchIntent.OpenPriorityPassing();
         PriorityAbilityButton(id, AbilityPassingControlLabel(abilities.Length), bounds, action, active: ignored > 0);
         if (IsControlHovered(id))
-            DrawTurnHint($"Skip an ability until your next turn · {ignored} skipped", bounds.Center.ToVector2());
+            DrawTurnHint($"Skip a card or activation until your next turn · {ignored} skipped", bounds.Center.ToVector2());
     }
 
     private void DrawPriorityAbilityList()
@@ -96,9 +96,9 @@ internal sealed partial class TableApplication
         (int Name, string Rules, string Status, int Height) Measure(PriorityAbility ability, int width) {
             int name = canvas.TextSize(ability.SourceName, .76f, width - 36, 80, true).Y;
             var pages = canvas.TextPages(ability.Text, .62f, width - 36, 220, 80);
-            string rules = pages[0] + (pages.Length > 1 ? "\nRead complete ability ›" : "");
+            string rules = pages[0] + (pages.Length > 1 ? "\nRead complete text ›" : "");
             int body = canvas.TextSize(rules, .62f, width - 36, 80).Y;
-            string status = (ability.IgnoredUntilNextTurn ? "Skipping until your next turn" : "Stops Auto") + " · Read ability ›";
+            string status = (ability.IgnoredUntilNextTurn ? "Skipping until your next turn" : "Stops Auto") + " · Read ›";
             int statusHeight = canvas.TextSize(status, .62f, width - 36, 80, true).Y;
             return (name, rules, status, name + body + statusHeight + 96);
         }
@@ -116,7 +116,7 @@ internal sealed partial class TableApplication
         int page = Math.Clamp(priorityAbilityListPage, 0, pages.Count - 1);
         Rectangle content;
         if (wide) {
-            ModalFrame("Auto · Abilities", new MatchIntent.CloseView(), "Back to table", 750);
+            ModalFrame("Auto · Stops", new MatchIntent.CloseView(), "Back to table", 750);
             // The modal owns its empty body too, so no hidden table card can
             // receive a click. The backdrop is a deliberate collapse gesture.
             var close = hits.ToArray(); hits.Clear();
@@ -127,7 +127,7 @@ internal sealed partial class TableApplication
             content = new(192, 226, 1204, 540);
         } else {
             int height = Math.Max(280, top + 190);
-            var drawer = SystemDrawer("Auto · Abilities", "ability-list-", new MatchIntent.CloseView(), height, "close-overlay");
+            var drawer = SystemDrawer("Auto · Stops", "ability-list-", new MatchIntent.CloseView(), height, "close-overlay");
             content = new(drawer.X + 28, drawer.Y + 132, 508, top);
         }
         int ignored = abilities.Count(ability => ability.IgnoredUntilNextTurn);
@@ -151,7 +151,7 @@ internal sealed partial class TableApplication
             // Reading and changing Auto are separate targets. The preference
             // uses only this exact entitled ability ID, never its source name.
             PriorityAbilityButton(row.Ability.IgnoredUntilNextTurn ? "ability-undo:" + row.Ability.Id : "ability-pass:" + row.Ability.Id,
-                row.Ability.IgnoredUntilNextTurn ? "Stop for this ability" : "Skip until next turn",
+                row.Ability.IgnoredUntilNextTurn ? "Stop for this play" : "Skip until next turn",
                 new(bounds.X + 14, bounds.Bottom - 56, bounds.Width - 28, 42),
                 new MatchIntent.SetPriorityAbility(row.Ability.Id, !row.Ability.IgnoredUntilNextTurn),
                 row.Ability.IgnoredUntilNextTurn || !busy, row.Ability.IgnoredUntilNextTurn);
@@ -160,7 +160,7 @@ internal sealed partial class TableApplication
             int y = content.Bottom + 12;
             MenuAction("ability-list-prev", "‹ Previous", new(content.X, y, 200, 44), new MatchIntent.SetPage(MatchPage.PriorityAbilities, page - 1), page > 0);
             canvas.CenterText($"{page + 1} / {pages.Count}", new(content.X + 208, y, 90, 44), Muted, .62f);
-            MenuAction("ability-list-next", "More activations ›", new(content.Right - 300, y, 300, 44), new MatchIntent.SetPage(MatchPage.PriorityAbilities, page + 1), page + 1 < pages.Count);
+            MenuAction("ability-list-next", "More stops ›", new(content.Right - 300, y, 300, 44), new MatchIntent.SetPage(MatchPage.PriorityAbilities, page + 1), page + 1 < pages.Count);
         }
     }
 
@@ -186,7 +186,7 @@ internal sealed partial class TableApplication
         int closeWidth = Math.Max(196, canvas.TextWidth("Back to table", .76f) + 24);
         int listWidth = Math.Max(180, canvas.TextWidth("Back to list", .76f) + 24);
         int listX = 1434 - closeWidth - listWidth - 12;
-        canvas.Text("Auto · This activation", 426, 160, Gold, .92f, listX - 442, 2, true);
+        canvas.Text(ability.IsSpell ? "Auto · This card" : "Auto · This activation", 426, 160, Gold, .92f, listX - 442, 2, true);
         Button("ability-list-back", "Back to list", listX, 156, listWidth, new MatchIntent.OpenPriorityPassing(), height: 40);
         Button("close-overlay", "Back to table", 1434 - closeWidth, 156, closeWidth, new MatchIntent.CloseView(), height: 40);
         int nameHeight = canvas.TextSize(ability.SourceName, .96f, 1008, 80, true).Y;
@@ -198,10 +198,11 @@ internal sealed partial class TableApplication
             float height = Math.Min(432, 685 - contentTop);
             PaintInteractionCard(card, new(new(581, contentTop + height / 2), new(height / 1.4f, height)), false, false);
         }
-        canvas.Text(ability.IgnoredUntilNextTurn ? "Skipping until your next turn" : "Auto stops for this activation",
+        canvas.Text(ability.IgnoredUntilNextTurn ? "Skipping until your next turn" : ability.IsSpell ? "Auto stops for this card" : "Auto stops for this activation",
             rulesX, contentTop, ability.IgnoredUntilNextTurn ? Blue : Gold, .68f, rulesWidth, 2, true);
         int rulesTop = contentTop + 55;
-        const string policy = "Only this activation, until your next turn. You can still use it manually.";
+        string policy = ability.IsSpell ? "All casting options for this copy, until your next turn. You can still cast it manually."
+            : "Only this activation, until your next turn. You can still use it manually.";
         string mode = !automatic ? "Full control is on. Turn Auto on to use this preference."
             : held ? "Holding this turn. Release Hold to use this preference." : "Other available responses still stop Auto.";
         int modeTop = 723 - canvas.TextSize(mode, .6f, rulesWidth, 80).Y;
@@ -222,11 +223,11 @@ internal sealed partial class TableApplication
         canvas.Text(mode, rulesX, modeTop, Muted, .6f, rulesWidth, 80);
         int actionX = abilities.Length > 1 ? 770 : rulesX;
         PriorityAbilityButton(ability.IgnoredUntilNextTurn ? "ability-undo:" + ability.Id : "ability-pass:" + ability.Id,
-            ability.IgnoredUntilNextTurn ? "Stop for this ability" : "Skip this activation", new(actionX, 735, 1434 - actionX, 48),
+            ability.IgnoredUntilNextTurn ? "Stop for this play" : ability.IsSpell ? "Skip this card" : "Skip this activation", new(actionX, 735, 1434 - actionX, 48),
             new MatchIntent.SetPriorityAbility(ability.Id, !ability.IgnoredUntilNextTurn), ability.IgnoredUntilNextTurn || !busy, ability.IgnoredUntilNextTurn);
         if (abilities.Length > 1) {
             Button("ability-prev", "‹", 426, 735, 55, new MatchIntent.ReadPriorityAbility(abilities.ElementAtOrDefault(index - 1)?.Id ?? ""), index > 0, height: 48);
-            canvas.CenterText($"{index + 1} / {abilities.Length} activations", new(491, 735, 203, 48), Muted, .62f);
+            canvas.CenterText($"{index + 1} / {abilities.Length} stops", new(491, 735, 203, 48), Muted, .62f);
             Button("ability-next", "›", 704, 735, 55, new MatchIntent.ReadPriorityAbility(abilities.ElementAtOrDefault(index + 1)?.Id ?? ""), index + 1 < abilities.Length, height: 48);
         }
     }

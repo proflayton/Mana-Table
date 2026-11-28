@@ -272,7 +272,8 @@ public sealed record LibraryChoice(int? Index, string Label, Card Card)
     // Public occurrence only; this never grants a selection or play handle.
     public string CardId { get => cardId; init => cardId = DecisionValue.Text(value); }
 }
-// Handles identify individual engine-owned abilities, never every ability on a card.
+// Activation handles identify individual abilities. A spell stop covers the
+// casting alternatives of one physical card, never another copy or activation.
 public sealed record PriorityAbility(string Id, string SourceCardKey, string SourceName, string Text, bool IgnoredUntilNextTurn)
 {
     private string id = DecisionValue.Text(Id), sourceCardKey = DecisionValue.Text(SourceCardKey),
@@ -282,6 +283,7 @@ public sealed record PriorityAbility(string Id, string SourceCardKey, string Sou
     public string SourceCardKey { get => sourceCardKey; init => sourceCardKey = DecisionValue.Text(value); }
     public string SourceName { get => sourceName; init => sourceName = DecisionValue.Text(value); }
     public string Text { get => text; init => text = DecisionValue.Text(value); }
+    public bool IsSpell { get; init; }
     // Exact current-prompt handles from the actor's hand, supplied by Forge.
     public ImmutableArray<string> EligibleHandKeys { get => eligibleHandKeys; init => eligibleHandKeys = DecisionValue.Items(value); }
     public int HandPlacementLimit { get; init; } = 1;

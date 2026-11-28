@@ -1680,8 +1680,12 @@ public class PlayerControllerHuman extends PlayerController implements IGameCont
     private Set<CardView> cachedActionableCards;
 
     public record PriorityAbility(String id, int sourceCardId, String sourceName, String text,
-                                  boolean ignoredUntilNextTurn, List<Integer> eligibleHandCardIds) {
+                                  boolean ignoredUntilNextTurn, List<Integer> eligibleHandCardIds, boolean isSpell) {
         public PriorityAbility { eligibleHandCardIds = List.copyOf(eligibleHandCardIds); }
+        public PriorityAbility(String id, int sourceCardId, String sourceName, String text,
+                               boolean ignoredUntilNextTurn, List<Integer> eligibleHandCardIds) {
+            this(id, sourceCardId, sourceName, text, ignoredUntilNextTurn, eligibleHandCardIds, false);
+        }
     }
 
     private final PriorityAbilityPass priorityAbilityPass = new PriorityAbilityPass();

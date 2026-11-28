@@ -46,11 +46,18 @@ public final class AvailableActions {
     /** Full priority scan. Cards remain actionable even when a caller elects not to
      *  stop for an activation. Timeout or unresolved manual payment never permits Auto. */
     public record ActionScan(Set<CardView> actionableCards, List<SpellAbility> activatedAbilities,
-                             boolean hasOtherActions, boolean complete, Set<CardView> fundedCards) {
+                             boolean hasOtherActions, boolean complete, Set<CardView> fundedCards,
+                             List<SpellAbility> castableSpells) {
         public ActionScan {
             actionableCards = Set.copyOf(actionableCards);
             activatedAbilities = List.copyOf(activatedAbilities);
             fundedCards = Set.copyOf(fundedCards);
+            castableSpells = List.copyOf(castableSpells);
+        }
+
+        public ActionScan(Set<CardView> actionableCards, List<SpellAbility> activatedAbilities,
+                          boolean hasOtherActions, boolean complete, Set<CardView> fundedCards) {
+            this(actionableCards, activatedAbilities, hasOtherActions, complete, fundedCards, List.of());
         }
 
         /** Existing scan consumers do not implicitly certify payment evidence. */
@@ -61,7 +68,11 @@ public final class AvailableActions {
 
         public boolean hasNonIgnoredActions(Predicate<SpellAbility> ignored) {
             return !complete || hasOtherActions
-                    || activatedAbilities.stream().anyMatch(ability -> !ignored.test(ability));
+                    || priorityActions().stream().anyMatch(ability -> !ignored.test(ability));
+        }
+
+        public List<SpellAbility> priorityActions() {
+            return java.util.stream.Stream.concat(activatedAbilities.stream(), castableSpells.stream()).toList();
         }
     }
 
@@ -75,6 +86,7 @@ public final class AvailableActions {
         Set<CardView> funded = new HashSet<>();
         Set<CardView> visited = new HashSet<>();
         List<SpellAbility> activated = new ArrayList<>();
+        List<SpellAbility> spells = new ArrayList<>();
         boolean hasOtherActions = false;
         boolean complete = true;
         var paymentScan = new PaymentScan(player);
@@ -85,12 +97,12 @@ public final class AvailableActions {
             for (Card card : cards) {
                 if (checkTimeout(deadlineNanos, timeoutMs)) {
                     addUnvisited(actionable, visited, player);
-                    return new ActionScan(actionable, activated, hasOtherActions, false, funded);
+                    return new ActionScan(actionable, activated, hasOtherActions, false, funded, spells);
                 }
                 for (SpellAbility ability : card.getAllPossibleAbilities(player, true)) {
                     if (checkTimeout(deadlineNanos, timeoutMs)) {
                         addUnvisited(actionable, visited, player);
-                        return new ActionScan(actionable, activated, hasOtherActions, false, funded);
+                        return new ActionScan(actionable, activated, hasOtherActions, false, funded, spells);
                     }
                     if (ability.isManaAbility() || !ComputerUtilAbility.isFullyTargetable(ability)) continue;
                     var payment = paymentScan.assess(ability);
@@ -102,6 +114,8 @@ public final class AvailableActions {
                     if (payment == PaymentAvailability.PAYABLE) funded.add(card.getView());
                     if (ability.isActivatedAbility()) {
                         activated.add(ability);
+                    } else if (ability.isSpell()) {
+                        spells.add(ability);
                     } else {
                         hasOtherActions = true;
                     }
@@ -109,11 +123,11 @@ public final class AvailableActions {
                 visited.add(card.getView());
                 if (checkTimeout(deadlineNanos, timeoutMs)) {
                     addUnvisited(actionable, visited, player);
-                    return new ActionScan(actionable, activated, hasOtherActions, false, funded);
+                    return new ActionScan(actionable, activated, hasOtherActions, false, funded, spells);
                 }
             }
         }
-        return new ActionScan(actionable, activated, hasOtherActions, complete, funded);
+        return new ActionScan(actionable, activated, hasOtherActions, complete, funded, spells);
     }
 
     /** Run the predictive sweep under an AI controller so cost-adjustment chooseX
