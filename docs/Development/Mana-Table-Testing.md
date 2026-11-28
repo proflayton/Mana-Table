@@ -51,6 +51,16 @@ results remain separately identified by their actual locks and receipts.
 
 ## Upstream card and engine integration checks
 
+**Source candidate:** `AutoPayExcessManaTest` reproduces the payment recorded in
+the player's Lathiel game: Radagast reduces Loyal Unicorn to `{1}{W}`, and regular
+Auto pay taps a Plains and Sol Ring, leaving `{C}` despite spare one-mana lands.
+The real rules-input journey now requires no floating remainder and leaves Sol
+Ring untapped using the same two source activations. Controls retain needed
+multi-mana production, true colorless requirements, held-color preservation,
+tap-damage avoidance and consumable sources. These cases run in ordinary API CI;
+the upstream `ComputerUtilManaOrderTest`, filter and sacrifice suites cover the
+same shared Forge payment utility. Human review of source choices remains separate.
+
 **Source candidate:** `BundledCardDataImportTest` loads the actual bundled Forge
 catalog and imports the frozen public Archidekt deck `28555340` (Homer). Its 79
 rows contain 100 cards, including one foil. Every requested name, edition,

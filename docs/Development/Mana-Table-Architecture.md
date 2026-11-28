@@ -414,6 +414,15 @@ serialized finite runner owns dispatch and reconciliation. Source preferences do
 not grant priority yields, persist across matches or authorize arbitrary choices.
 The game projects those preferences onto the actual source and reader controls.
 
+Regular human **Auto pay** still invokes Forge's actual payment utility through
+`InputPayMana`. **Source candidate:** when only one generic unit remains, its
+ordinary ordering can promote a stable, noncreature, tap-only one-mana source
+ahead of a tap-only bundled producer. The actual remaining bill, rather than the
+printed card cost, controls this preference. Existing held-color, explicit mana
+preference and tap-damage ordering retain their precedence. The refinement grants
+no additional source authority and does not change native policy funding previews
+or the separate optional-payment consent path.
+
 ## Published decision facts
 
 Source-action enumeration separates detached query graphs from executable

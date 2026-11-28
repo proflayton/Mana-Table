@@ -1593,6 +1593,24 @@ this finding does not establish the cause of the secondhand target-selection rep
 
 ## Design rules learned from player feedback
 
+The 28 November 2026 Auto pay report supplies a source-selection lesson from an
+actual Mana Table game. In the Lathiel deck's turn 24 main phase, the player used
+the existing Auto pay control for Loyal Unicorn after Radagast reduced its bill
+to `{1}{W}`. The retained public payment history records one Plains and Sol Ring
+activated, then `{C}` left floating; other Plains had untapped and Ash Barrens had
+just been played. The intended journey is to pay that actual reduced bill with
+two safe one-mana sources and keep Sol Ring available. The same Auto pay gesture
+still answers the current rules-owned payment; its visible result should reflect
+the selected lands tapping and no unnecessary floating remainder.
+
+**Replacement source candidate: human review pending.** The real-engine
+`AutoPayExcessManaTest` supplies the reproduction and controls. Review the live
+Lathiel payment and ordinary one- and two-mana bills, including a scarce held
+color, a damaging land and a consumable source. Source choice should account for
+avoidable excess without introducing extra activations, life payment or
+consumption. Automated payment assertions establish rules results; they do not
+approve the player's source-selection expectations.
+
 1. **Design the journey before its controls.** Identify the player's intent,
    source, target, gesture and visible result. Moving the same generic Activate
    button from a dialog to a corner or over the artwork does not fix its purpose.
