@@ -64,6 +64,10 @@ internal sealed partial class TableApplication
         }
         boardPointerActivity = mouse.X != previousMouse.X || mouse.Y != previousMouse.Y
             || mouse.ScrollWheelValue != previousMouse.ScrollWheelValue || mouse.LeftButton != previousMouse.LeftButton;
+        if (!chatKeys && !blockedInput && NumericInputKeys(keys)) {
+            pressed = null; previousMouse = mouse; previousKeys = keys;
+            return;
+        }
         bool escapePressed = !chatKeys && keys.IsKeyDown(Keys.Escape) && previousKeys.IsKeyUp(Keys.Escape);
         if (escapePressed) ClearQuickMana();
         bool cancelledDrag = escapePressed && dragSource != null;

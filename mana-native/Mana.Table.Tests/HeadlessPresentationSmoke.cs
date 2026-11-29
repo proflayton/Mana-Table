@@ -59,6 +59,7 @@ internal static partial class HeadlessPresentationSmoke
                 else if (group == "departed-defender") CheckDepartedDefender(profile, Check, trace, performance);
                 else if (group == "priority-notifications") PriorityNotificationChecks.Run(profile, Check);
                 else if (group == "priority-abilities") CheckPriorityAbilityPreferences(profile, Check, trace, performance);
+                else if (group == "numeric-amounts") TypedAmountChecks.Run(profile, Check);
                 else if (group == "target-restrictions") {
                     TargetRestrictionWireChecks.Run(Check);
                     TargetRestrictionPresentationChecks.Run(profile, Check);
@@ -265,6 +266,7 @@ internal static partial class HeadlessPresentationSmoke
             AttachmentStackChecks.Run(profile, Check);
             PendingEffectPresentationChecks.Run(profile, Check);
             TargetRestrictionPresentationChecks.Run(profile, Check);
+            TypedAmountChecks.Run(profile, Check);
             StackCombatLayoutChecks.Run(profile, Check);
             CardPlayChecks.RunPresentation(profile, Check);
             ImpactFeedbackChecks.RunPresentation(profile, Check);

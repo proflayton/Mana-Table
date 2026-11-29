@@ -25,6 +25,7 @@ internal sealed class AllocationSmoke : ITableAutomation
     public string? ExpectedClick => null;
     public bool ClickAccepted { get; set; }
     public MouseState ReadMouse() => mouse;
+    public KeyboardState? ReadKeyboard() => new();
 
     internal static void Run(string profile, Point? size)
     {
@@ -33,6 +34,10 @@ internal sealed class AllocationSmoke : ITableAutomation
         var scenario = new InteractionScenarioEngine();
         scenario.Present(Example(scenario.State, true));
         using var game = new TableWindow(TestTableServices.For(scenario), profile, null, null, size, initialState: scenario.State, artSource: new CardReadingArtFixture());
+        game.Window.Position = new(-32000, -32000);
+        if (Control.FromHandle(game.Window.Handle) is Form hidden) {
+            hidden.Enabled = false; hidden.ShowInTaskbar = false; hidden.Shown += (_, _) => hidden.Hide();
+        }
         game.Automation = new AllocationSmoke(game.TestPort, scenario);
         game.Run();
     }
@@ -67,7 +72,7 @@ internal sealed class AllocationSmoke : ITableAutomation
             MoveHit("alloc-back");
         }); Click();
         Step(.12, () => MoveHit("alloc-set:0")); Click();
-        Step(.12, () => { view.TypeText("\b5"); MoveHit("alloc-apply"); }); Click();
+        Step(.12, () => view.TypeText("5"));
         Step(.12, () => {
             Check(view.AllocationAmounts[0] == 5 && scenario.Replies.Count == before, "Typing an amount updates the draft without confirming it");
             MoveHit("alloc-reset");

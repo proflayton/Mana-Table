@@ -194,7 +194,8 @@ internal sealed partial class TableApplication
     private void DrawValueInput(string instruction, bool valid, bool numeric, string invalidMessage = "")
     {
         canvas.Text(instruction, 228, 315, Gold, .94f, 1127, 2);
-        Button("text-input", decisions.Input.Length == 0 ? "Click here and type..." : decisions.Input, 230, 399, 1100, new MatchIntent.FocusInput(false), accent: textFocus, height: 66);
+        if (numeric) DrawNumericInput("text-input", decisions.Input, decisions.NumericInput, new(230, 399, 1100, 66), new MatchIntent.FocusInput(false));
+        else Button("text-input", decisions.Input.Length == 0 ? "Click here and type..." : decisions.Input, 230, 399, 1100, new MatchIntent.FocusInput(false), accent: textFocus, height: 66);
         if (numeric) {
             Button("number-less", "\u2212", 232, 490, 65, new MatchIntent.AdjustNumber(-1), height: 44);
             Button("number-more", "+", 310, 490, 65, new MatchIntent.AdjustNumber(1), height: 44);

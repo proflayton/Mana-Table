@@ -32,6 +32,19 @@ definitions and live characteristics remain authoritative engine state.
 
 ## Table interaction and state
 
+Click an assignment amount to type it directly in its recipient row. The current
+value is selected for replacement; counters and divided combat/noncombat damage
+share this entry. Totals update while editing. Enter finishes that field,
+Tab/Shift+Tab move between recipients (including across pages), and Escape
+restores its previous amount. **Confirm assignment** submits the complete legal
+distribution. Invalid fields cannot be submitted. Clicking another control
+retains a valid edit or restores the previous amount if the field is invalid.
+
+X and other number prompts use the same editor: click the value, type, then
+press Enter or Confirm. Ctrl+A, paste, Backspace/Delete and cursor movement are
+supported. The engine supplies the permitted range; typing never clamps a value
+or bypasses allocation constraints.
+
 Source candidate after 0.2.317: History opens one play with its full source name,
 current disclosed card and measured costs/results. Previous/Next play or the
 left/right keys navigate; Home returns to newest. Incoming plays preserve the

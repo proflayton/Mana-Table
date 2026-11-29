@@ -11,6 +11,16 @@ internal static class DecisionSessionChecks
 {
     internal static void Run(Action<bool, string> check)
     {
+        var pasted = new IntegerInput("28"); pasted.SelectAll();
+        check(pasted.Insert("379") && pasted.TryValue(out int typed) && typed == 379,
+            "Pasting a whole integer replaces a selected number instead of appending it");
+        pasted.SelectAll();
+        check(!pasted.Insert("12x3") && pasted.Text == "379" && pasted.SelectionLength == 3,
+            "An invalid numeric paste is rejected as a whole without silently changing its value or selection");
+        check(pasted.Insert("-2147483648") && pasted.TryValue(out int smallest) && smallest == int.MinValue,
+            "The shared integer editor retains the full signed engine-number domain");
+        pasted.SelectAll(); pasted.Insert("2147483648");
+        check(!pasted.TryValue(out _), "An overflowing pasted integer cannot become a clamped or truncated game amount");
         ChoiceSelection Options(int min, int max) => new([new(7, "First", null), new(19, "Second", null), new(41, "Third", null)], new(min, max));
         var choice = State(new("order", new(), new OrderingPayload(Options(3, 3))));
         var draft = new DecisionSession();
