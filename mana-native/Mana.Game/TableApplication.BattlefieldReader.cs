@@ -48,6 +48,8 @@ internal sealed partial class TableApplication
         battlefieldReaderStateScrollMax = 0;
         var chips = CardPresentation.Counters(card).Select(counter => new BattlefieldReaderChip(
             counter.Value + " " + counter.Key + (counter.Value == 1 ? " counter" : " counters"), new(154, 224, 203))).ToList();
+        if (match is { } state && TargetRestrictionFacts.For(state, card) is { } restriction)
+            chips.Insert(0, new(TargetRestrictionCaption(restriction) + "\n" + TargetRestrictionDescription(state, restriction), Red));
         if (card.FaceDown) chips.Add(new("Face down", Gold));
         if (card.Damage > 0) chips.Add(new(card.Damage + " damage marked", Red));
         if (card.PhasedOut) chips.Add(new("Phased out", AbilityColor("phased out")));

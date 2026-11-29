@@ -6,6 +6,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using Point = Microsoft.Xna.Framework.Point;
 using ButtonState = Microsoft.Xna.Framework.Input.ButtonState;
+using Keys = Microsoft.Xna.Framework.Input.Keys;
 
 namespace Mana.Table;
 
@@ -13,12 +14,12 @@ namespace Mana.Table;
 // This does not exercise cooperative rules or establish human UX approval.
 internal static class LargeTableCapture
 {
-    internal static void Run(string profile, Point? size, string? artCache, string captureView, bool fixtureArt = false)
+    internal static void Run(string profile, Point? size, string? artCache, string captureView, bool fixtureArt = false, bool enlargedText = false)
     {
         if (captureView is not ("table" or "lobby" or "access" or "admission" or "admission-failed" or "target-restrictions" or "combat-totals"))
             throw new ArgumentOutOfRangeException(nameof(captureView));
         Directory.CreateDirectory(profile);
-        new PlayPreferences { Automatic = false, ReducedMotion = true, Sounds = false }.Save(profile);
+        new PlayPreferences { Automatic = false, ReducedMotion = true, Sounds = false, TextScale = enlargedText ? 1.3f : 1 }.Save(profile);
         bool targeting = captureView == "target-restrictions";
         var state = targeting ? TargetRestrictionWireChecks.Decode(TargetRestrictionWireChecks.Wire())
             : captureView == "combat-totals" ? CombatPlayerTotalsChecks.State(3)
@@ -55,10 +56,14 @@ internal static class LargeTableCapture
     {
         private readonly DateTime deadline = DateTime.UtcNow.AddSeconds(90);
         private Point pointer = new(-100, -100);
-        private int stage, mousePhase;
+        private int stage, mousePhase, afterClickStage;
         public string? ExpectedClick { get; private set; }
         public bool ClickAccepted { get; set; }
-        public KeyboardState? ReadKeyboard() => new KeyboardState();
+        public KeyboardState? ReadKeyboard()
+        {
+            if (stage == 4) { stage = 5; return new(Keys.Escape); }
+            return new();
+        }
         public MouseState ReadMouse()
         {
             bool down = mousePhase == 1;
@@ -73,7 +78,7 @@ internal static class LargeTableCapture
             if (mousePhase is 1 or 2) return;
             if (mousePhase == 3) {
                 if (!ClickAccepted) throw new InvalidOperationException("The blocked card lost its ordinary inspection hit.");
-                mousePhase = 0; ExpectedClick = null; stage = 3; return;
+                mousePhase = 0; ExpectedClick = null; stage = afterClickStage; return;
             }
             if (!view.Loaded || view.Frame?.Scene?.Seats.Count != 4) return;
             var missing = required.Where(card => view.Art(card) == null).Select(card => card.Name).Distinct().ToArray();
@@ -87,12 +92,20 @@ internal static class LargeTableCapture
                 Capture("target-restriction-hover");
                 var hit = view.Hits.Last(hit => hit.Card?.VisualId == "omnath");
                 pointer = SmokePointer.Hit(view, hit); ExpectedClick = hit.Id; ClickAccepted = false;
-                mousePhase = 1; stage = 2; return;
+                mousePhase = 1; afterClickStage = 3; stage = 2; return;
             }
-            if (stage == 3 && view.Overlay == "inspect") {
+            if (stage == 3 && view.Frame.Cards.Any(card => card.Card.VisualId == "omnath" && card.Focused)) {
                 Capture("target-restriction-reader"); stage = 4; return;
             }
-            if (stage == 4) view.Exit();
+            if (stage == 5) {
+                var hit = view.Hits.Last(hit => hit.Card?.VisualId == "legal-target");
+                pointer = SmokePointer.Hit(view, hit); ExpectedClick = hit.Id; ClickAccepted = false;
+                mousePhase = 1; afterClickStage = 7; stage = 6; return;
+            }
+            if (stage == 7 && view.Hits.Any(hit => hit.Id == "read-card-action")) {
+                Capture("target-card-reader"); stage = 8; return;
+            }
+            if (stage == 8) view.Exit();
 
             void Capture(string name)
             {
