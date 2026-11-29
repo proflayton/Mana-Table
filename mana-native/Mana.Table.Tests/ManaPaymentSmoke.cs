@@ -805,9 +805,9 @@ internal sealed class ManaPaymentSmoke : ITableAutomation
             Load(7);
         });
         Wait(() => view.DisplayedPose(ManaPaymentScenario.Spell) != null, () => MoveCard(ManaPaymentScenario.Spell));
-        Wait(() => view.ManaJourney is { Payment: false, FundingStatus: ManaFundingStatus.Unknown, Advice: "Check sources manually" }, () => {
+        Wait(() => view.ManaJourney is { Payment: false, FundingStatus: ManaFundingStatus.Unknown, Advice: "Cost may change when casting" }, () => {
             Check(lab.State.Viewer!.Zone("Hand").Cards.Single(card => card.VisualId == ManaPaymentScenario.Spell).Selectable
-                && view.ManaJourney!.Advice == "Check sources manually",
+                && view.ManaJourney!.Advice == "Cost may change when casting" && HasText("BASE SPELL COST"),
                 "An uncertain funding preview keeps the engine's real manual action reachable instead of claiming the spell cannot be played");
             Check(!view.ManaJourney!.Bounds.Intersects(view.DisplayedPose(ManaPaymentScenario.Dual)!.Value.Bounds),
                 "An uncertain cost caption preserves the actual resource face even when it cannot suggest a confident source witness");
