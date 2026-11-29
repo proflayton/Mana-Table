@@ -192,6 +192,11 @@ internal static class Program
             var backend = Arg("--engine") ?? "forge";
             if (backend != "forge") throw new NotSupportedException($"Engine '{backend}' is not installed. Available: forge.");
             var paths = new ForgePaths(Path.Combine(bundle, "runtime", "bin", "java.exe"), Arg("--engine-jar") ?? Path.Combine(bundle, "forge-engine.jar"), Path.Combine(bundle, "forge-res"), profile);
+            if (args.Contains("--audit-gitrog-deck")) {
+                AiReleaseGoldens.RunGitrogStandaloneAsync(paths, Arg("--production-engine-jar")
+                    ?? throw new ArgumentException("Gitrog audit requires its actual production engine dependency."),
+                    Arg("--deck-file")).GetAwaiter().GetResult(); return 0;
+            }
             if (args.Contains("--ai-library-acquisition-journey")) {
                 AiLibraryAcquisitionJourney.RunStandaloneAsync(paths, Arg("--fixture-mode") ?? "bundle",
                     Arg("--production-engine-jar"), Arg("--source-revision"), Arg("--source-manifest")).GetAwaiter().GetResult(); return 0;

@@ -192,8 +192,8 @@ public class StaticEffect {
                 p.setUnlimitedHandSize(false);
                 p.setMaxHandSize(p.getStartingHandSize());
 
-                p.removeMaxLandPlays(getTimestamp());
-                p.removeMaxLandPlaysInfinite(getTimestamp());
+                p.removeMaxLandPlays(getTimestamp(), ability.getId());
+                p.removeMaxLandPlaysInfinite(getTimestamp(), ability.getId());
 
                 p.removeControlledWhileSearching(getTimestamp());
                 p.removeControlVote(getTimestamp());

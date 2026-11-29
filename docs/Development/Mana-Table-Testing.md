@@ -1590,8 +1590,12 @@ combat. Receipt regressions reject foreign seats, non-allies, cost selections
 and missing owner, execution, target or baseline facts. The enemy-removal golden
 keeps its declared lethal target and surviving ally/nonlethal enemy checks.
 
-The AI release evaluation retains those thirteen goldens in their original order
-and appends `typed-return-vigilance-elimination` as the fourteenth. Its test-only
+The AI release evaluation includes the existing fourteen goldens and three
+Gitrog upkeep cases: one legal land, several legal lands, and no legal land.
+The ordinary policy must pay a current land cost, keep Gitrog, and resolve its
+draw plus the draw step; the no-land control must let Forge sacrifice Gitrog and
+continue. These controlled proofs do not claim strategy qualification.
+`typed-return-vigilance-elimination` uses a test-only
 pregame fixture supplies six printed 2/2 vigilance creatures, Crossroads haste,
 Power Play's first turn, three single blockers, and a remaining prowess creature
 and zero-power defender. Normal policy inputs must stage six exact current

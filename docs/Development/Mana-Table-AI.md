@@ -7,7 +7,7 @@ reports; confirmation statistics and human review remain separate. See the
 [runnable examples](../../mana-native/experiments/README.md).
 Current release qualification is not a policy-strength benchmark.
 
-The release evaluation has fourteen controlled engine goldens, followed by four
+The release evaluation has seventeen controlled engine goldens, followed by four
 required natural games. Its typed-return vigilance case verifies current-policy
 attack staging, three real blocks, attributed combat damage and an elimination
 without treating the partial fixture as a completed game. The exact-source CI
@@ -57,6 +57,16 @@ observations exercise the new supported modifier path. These prove different
 properties; neither establishes that the earlier campaign timeout is fixed.
 Archive's first bridge consumes definition exports into potential graphs. Full
 strategy packages and a Mana Table strategy-package consumer remain future work.
+
+## Gitrog land-engine audit
+
+The [Gitrog audit](Mana-Table-Gitrog-Audit.md) records two reproduced shared-engine
+failures: resolving nonmana costs lost their payment owner, and simultaneous
+extra-land-play grants overwrote one another. The corrected payment context uses
+the existing typed cost facts; it adds no card-name rule to the policy. Three
+ordinary-policy upkeep goldens and a real land-recursion journey cover these
+boundaries. A completed full-list sample remains separate from strategic quality
+and from coverage of unobserved card branches.
 
 ## Private failure provenance
 

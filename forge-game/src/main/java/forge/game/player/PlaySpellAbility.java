@@ -185,6 +185,11 @@ public class PlaySpellAbility {
 
         final List<CostPart> parts = cost.getCostParts();
         final List<CostPart> remainingParts = new ArrayList<>(parts);
+        final CostPaymentContext resolvingPayment = new CostPaymentContext() {
+            public Player getPayer() { return p; }
+            public SpellAbility getAbility() { return sourceAbility; }
+            public List<CostPart> getUnpaidCostParts() { return List.copyOf(remainingParts); }
+        };
         CostPart costPart = null;
         if (!parts.isEmpty()) {
             costPart = parts.get(0);
@@ -210,209 +215,216 @@ public class PlaySpellAbility {
             if (!part.canPay(sourceAbility, p, hcd.isEffect())) {
                 return false;
             }
+            // These callbacks are payment decisions even though no spell is
+            // being announced. Keep their actual part, payer and remaining bill
+            // visible through nested inputs and trigger/event attribution.
+            p.getGame().costPaymentStack.push(part, resolvingPayment);
+            try {
+                boolean mayRemovePart = true;
 
-            boolean mayRemovePart = true;
+                // simplified costs that can use the HCD
+                if (part instanceof CostPayLife
+                        || part instanceof CostDraw
+                        || part instanceof CostGainLife
+                        || part instanceof CostFlipCoin
+                        || part instanceof CostRollDice
+                        || part instanceof CostDamage
+                        || part instanceof CostEnlist
+                        || part instanceof CostExileFromStack
+                        || part instanceof CostPutCounter
+                        || part instanceof CostPutCounterYou
+                        || part instanceof CostRemoveCounter
+                        || part instanceof CostRemoveAnyCounter
+                        || part instanceof CostMill
+                        || part instanceof CostSacrifice
+                        || part instanceof CostCollectEvidence) {
+                    PaymentDecision pd = part.accept(hcd);
 
-            // simplified costs that can use the HCD
-            if (part instanceof CostPayLife
-                    || part instanceof CostDraw
-                    || part instanceof CostGainLife
-                    || part instanceof CostFlipCoin
-                    || part instanceof CostRollDice
-                    || part instanceof CostDamage
-                    || part instanceof CostEnlist
-                    || part instanceof CostExileFromStack
-                    || part instanceof CostPutCounter
-                    || part instanceof CostPutCounterYou
-                    || part instanceof CostRemoveCounter
-                    || part instanceof CostRemoveAnyCounter
-                    || part instanceof CostMill
-                    || part instanceof CostSacrifice
-                    || part instanceof CostCollectEvidence) {
-                PaymentDecision pd = part.accept(hcd);
-
-                if (pd == null) {
-                    return false;
-                }
-                part.payAsDecided(p, pd, sourceAbility, hcd.isEffect());
-            }
-            else if (part instanceof CostAddMana) {
-                String desc = part.toString();
-                desc = desc.substring(0, 1).toLowerCase() + desc.substring(1);
-
-                if (!p.getController().confirmPayment(part, Localizer.getInstance().getMessage("lblDoyouWantTo") + " " + desc + "?" + orString, sourceAbility)) {
-                    return false;
-                }
-                PaymentDecision pd = part.accept(hcd);
-
-                if (pd == null) {
-                    return false;
-                }
-                part.payAsDecided(p, pd, sourceAbility, hcd.isEffect());
-            }
-            else if (part instanceof CostExile costExile) {
-                if ("All".equals(part.getType())) {
-                    ZoneType zone = costExile.getFrom().get(0);
-                    prompt = ZoneType.Graveyard.equals(zone) ? "lblDoYouWantExileAllCardYouGraveyard" :
-                        "lblDoYouWantExileAllCardHand";
-                    if (!p.getController().confirmPayment(part, Localizer.getInstance().getMessage(prompt),
-                        sourceAbility)) return false;
-                    costExile.payAsDecided(p, PaymentDecision.card(p.getCardsIn(zone)), sourceAbility, hcd.isEffect());
-                } else {
-                    CardCollection list = new CardCollection();
-                    List<ZoneType> fromZones = costExile.getFrom();
-                    boolean multiFromZones = fromZones.size() > 1;
-                    for (ZoneType from : fromZones) {
-                        list.addAll(costExile.zoneRestriction != 1 ? p.getGame().getCardsIn(from) : p.getCardsIn(from));
-                    }
-                    list = CardLists.getValidCards(list, part.getType().split(";"), p, source, sourceAbility);
-                    final int nNeeded = part.getAbilityAmount(sourceAbility);
-                    if (list.size() < nNeeded) {
+                    if (pd == null) {
                         return false;
                     }
-                    if (!multiFromZones && fromZones.get(0).equals(ZoneType.Library)) {
-                        if (!p.getController().confirmPayment(part, Localizer.getInstance().getMessage("lblDoYouWantExileNCardsFromYourLibrary", nNeeded), sourceAbility)) {
-                            return false;
-                        }
-                        list = list.subList(0, nNeeded);
-                        costExile.payAsDecided(p, PaymentDecision.card(list), sourceAbility, hcd.isEffect());
+                    part.payAsDecided(p, pd, sourceAbility, hcd.isEffect());
+                }
+                else if (part instanceof CostAddMana) {
+                    String desc = part.toString();
+                    desc = desc.substring(0, 1).toLowerCase() + desc.substring(1);
+
+                    if (!p.getController().confirmPayment(part, Localizer.getInstance().getMessage("lblDoyouWantTo") + " " + desc + "?" + orString, sourceAbility)) {
+                        return false;
+                    }
+                    PaymentDecision pd = part.accept(hcd);
+
+                    if (pd == null) {
+                        return false;
+                    }
+                    part.payAsDecided(p, pd, sourceAbility, hcd.isEffect());
+                }
+                else if (part instanceof CostExile costExile) {
+                    if ("All".equals(part.getType())) {
+                        ZoneType zone = costExile.getFrom().get(0);
+                        prompt = ZoneType.Graveyard.equals(zone) ? "lblDoYouWantExileAllCardYouGraveyard" :
+                            "lblDoYouWantExileAllCardHand";
+                        if (!p.getController().confirmPayment(part, Localizer.getInstance().getMessage(prompt),
+                            sourceAbility)) return false;
+                        costExile.payAsDecided(p, PaymentDecision.card(p.getCardsIn(zone)), sourceAbility, hcd.isEffect());
                     } else {
-                        List<String> zoneNames = fromZones.stream().map(ZoneType::getTranslatedName).collect(Collectors.toList());
-                        String exilePrompt = Localizer.getInstance().getMessage("lblExileFromZone", Lang.joinHomogenous(zoneNames));
-                        CardCollectionView chosen = controller.chooseCardsForCost(list, sourceAbility, costExile, nNeeded, !mandatory, exilePrompt);
-                        if(chosen == null || chosen.size() < nNeeded)
+                        CardCollection list = new CardCollection();
+                        List<ZoneType> fromZones = costExile.getFrom();
+                        boolean multiFromZones = fromZones.size() > 1;
+                        for (ZoneType from : fromZones) {
+                            list.addAll(costExile.zoneRestriction != 1 ? p.getGame().getCardsIn(from) : p.getCardsIn(from));
+                        }
+                        list = CardLists.getValidCards(list, part.getType().split(";"), p, source, sourceAbility);
+                        final int nNeeded = part.getAbilityAmount(sourceAbility);
+                        if (list.size() < nNeeded) {
                             return false;
-                        costExile.payAsDecided(p, PaymentDecision.card(chosen), sourceAbility, hcd.isEffect());
-                    }
-                }
-            } else if (part instanceof CostPutCardToLib) {
-                int amount = Integer.parseInt(part.getAmount());
-                final ZoneType from = ((CostPutCardToLib) part).getFrom();
-                final boolean sameZone = ((CostPutCardToLib) part).isSameZone();
-                CardCollectionView listView;
-                if (sameZone) {
-                    listView = p.getGame().getCardsIn(from);
-                } else {
-                    listView = p.getCardsIn(from);
-                }
-                CardCollection list = CardLists.getValidCards(listView, part.getType().split(";"), p, source, sourceAbility);
-
-                if (sameZone) { // Jötun Grunt
-                    PlayerCollection payableZone = new PlayerCollection();
-                    for (Player player : p.getGame().getPlayers()) {
-                        CardCollectionView enoughType = CardLists.filter(list, CardPredicates.isOwner(player));
-                        if (enoughType.size() < amount) {
-                            list.removeAll(enoughType);
+                        }
+                        if (!multiFromZones && fromZones.get(0).equals(ZoneType.Library)) {
+                            if (!p.getController().confirmPayment(part, Localizer.getInstance().getMessage("lblDoYouWantExileNCardsFromYourLibrary", nNeeded), sourceAbility)) {
+                                return false;
+                            }
+                            list = list.subList(0, nNeeded);
+                            costExile.payAsDecided(p, PaymentDecision.card(list), sourceAbility, hcd.isEffect());
                         } else {
-                            payableZone.add(player);
+                            List<String> zoneNames = fromZones.stream().map(ZoneType::getTranslatedName).collect(Collectors.toList());
+                            String exilePrompt = Localizer.getInstance().getMessage("lblExileFromZone", Lang.joinHomogenous(zoneNames));
+                            CardCollectionView chosen = controller.chooseCardsForCost(list, sourceAbility, costExile, nNeeded, !mandatory, exilePrompt);
+                            if(chosen == null || chosen.size() < nNeeded)
+                                return false;
+                            costExile.payAsDecided(p, PaymentDecision.card(chosen), sourceAbility, hcd.isEffect());
                         }
                     }
+                } else if (part instanceof CostPutCardToLib) {
+                    int amount = Integer.parseInt(part.getAmount());
+                    final ZoneType from = ((CostPutCardToLib) part).getFrom();
+                    final boolean sameZone = ((CostPutCardToLib) part).isSameZone();
+                    CardCollectionView listView;
+                    if (sameZone) {
+                        listView = p.getGame().getCardsIn(from);
+                    } else {
+                        listView = p.getCardsIn(from);
+                    }
+                    CardCollection list = CardLists.getValidCards(listView, part.getType().split(";"), p, source, sourceAbility);
 
-                    String playerChoicePrompt = Localizer.getInstance().getMessage("lblPutCardFromWhoseZone", from.getTranslatedName());
-                    Player chosen = controller.chooseSingleEntityForEffect(payableZone, sourceAbility, playerChoicePrompt, true, null);
+                    if (sameZone) { // Jötun Grunt
+                        PlayerCollection payableZone = new PlayerCollection();
+                        for (Player player : p.getGame().getPlayers()) {
+                            CardCollectionView enoughType = CardLists.filter(list, CardPredicates.isOwner(player));
+                            if (enoughType.size() < amount) {
+                                list.removeAll(enoughType);
+                            } else {
+                                payableZone.add(player);
+                            }
+                        }
 
-                    if (chosen == null)
-                        return false;
+                        String playerChoicePrompt = Localizer.getInstance().getMessage("lblPutCardFromWhoseZone", from.getTranslatedName());
+                        Player chosen = controller.chooseSingleEntityForEffect(payableZone, sourceAbility, playerChoicePrompt, true, null);
 
-                    CardCollection typeList = CardLists.filter(list, CardPredicates.isOwner(chosen));
+                        if (chosen == null)
+                            return false;
 
-                    String cardPrompt = Localizer.getInstance().getMessage("lblPutCardToLibrary");
-                    CardCollectionView cards = controller.chooseCardsForCost(typeList, sourceAbility, (CostPutCardToLib) part, amount, true, cardPrompt);
+                        CardCollection typeList = CardLists.filter(list, CardPredicates.isOwner(chosen));
 
-                    //401.4 - Owner chooses order of cards.
-                    cards = GameActionUtil.orderCardsByTheirOwners(p.getGame(), cards, ZoneType.Library, sourceAbility);
+                        String cardPrompt = Localizer.getInstance().getMessage("lblPutCardToLibrary");
+                        CardCollectionView cards = controller.chooseCardsForCost(typeList, sourceAbility, (CostPutCardToLib) part, amount, true, cardPrompt);
 
-                    int libPosition = Integer.parseInt(((CostPutCardToLib) part).getLibPos());
-                    for(Card c : cards)
-                        p.getGame().getAction().moveToLibrary(c, libPosition, sourceAbility);
-                }
-                else { // Tainted Specter, Gurzigost, etc.
-                    boolean hasPaid = payCostPart(controller, p, sourceAbility, hcd.isEffect(), (CostPartWithList)part, amount, list, Localizer.getInstance().getMessage("lblPutIntoLibrary") + orString);
-                    if (!hasPaid) {
-                        return false;
+                        //401.4 - Owner chooses order of cards.
+                        cards = GameActionUtil.orderCardsByTheirOwners(p.getGame(), cards, ZoneType.Library, sourceAbility);
+
+                        int libPosition = Integer.parseInt(((CostPutCardToLib) part).getLibPos());
+                        for(Card c : cards)
+                            p.getGame().getAction().moveToLibrary(c, libPosition, sourceAbility);
+                    }
+                    else { // Tainted Specter, Gurzigost, etc.
+                        boolean hasPaid = payCostPart(controller, p, sourceAbility, hcd.isEffect(), (CostPartWithList)part, amount, list, Localizer.getInstance().getMessage("lblPutIntoLibrary") + orString);
+                        if (!hasPaid) {
+                            return false;
+                        }
                     }
                 }
-            }
-            else if (part instanceof CostGainControl) {
-                int amount = Integer.parseInt(part.getAmount());
-                CardCollectionView list = CardLists.getValidCards(p.getGame().getCardsIn(ZoneType.Battlefield), part.getType(), p, source, sourceAbility);
-                boolean hasPaid = payCostPart(controller, p, sourceAbility, hcd.isEffect(), (CostPartWithList)part, amount, list, Localizer.getInstance().getMessage("lblGainControl") + orString);
-                if (!hasPaid) { return false; }
-            }
-            else if (part instanceof CostReturn) {
-                CardCollectionView list = CardLists.getValidCards(p.getCardsIn(ZoneType.Battlefield), part.getType(), p, source, sourceAbility);
-                int amount = part.getAbilityAmount(sourceAbility);
-                boolean hasPaid = payCostPart(controller, p, sourceAbility, hcd.isEffect(), (CostPartWithList)part, amount, list, Localizer.getInstance().getMessage("lblReturnToHand") + orString);
-                if (!hasPaid) { return false; }
-            }
-            else if (part instanceof CostDiscard) {
-                int amount = part.getAbilityAmount(sourceAbility);
-                if ("Hand".equals(part.getType())) {
-                    if (!p.getController().confirmPayment(part, Localizer.getInstance().getMessage("lblDoYouWantDiscardYourHand"), sourceAbility)) {
-                        return false;
-                    }
-
-                    part.payAsDecided(p, PaymentDecision.card(p.getCardsIn(ZoneType.Hand)), sourceAbility, true);
-                } else if ("Random".equals(part.getType())) {
-                    if (!p.getController().confirmPayment(part, Localizer.getInstance().getMessage("lblWouldYouLikeRandomDiscardTargetCard", amount), sourceAbility)) {
-                        return false;
-                    }
-
-                    part.payAsDecided(p, PaymentDecision.card(Aggregates.random(p.getCardsIn(ZoneType.Hand), amount)), sourceAbility, true);
-                } else {
-                    CardCollectionView list = CardLists.getValidCards(p.getCardsIn(ZoneType.Hand), part.getType().split(";"), p, source, sourceAbility);
-                    boolean hasPaid = payCostPart(controller, p, sourceAbility, hcd.isEffect(), (CostPartWithList)part, amount, list, Localizer.getInstance().getMessage("lbldiscard") + orString);
+                else if (part instanceof CostGainControl) {
+                    int amount = Integer.parseInt(part.getAmount());
+                    CardCollectionView list = CardLists.getValidCards(p.getGame().getCardsIn(ZoneType.Battlefield), part.getType(), p, source, sourceAbility);
+                    boolean hasPaid = payCostPart(controller, p, sourceAbility, hcd.isEffect(), (CostPartWithList)part, amount, list, Localizer.getInstance().getMessage("lblGainControl") + orString);
                     if (!hasPaid) { return false; }
                 }
-            }
-            else if (part instanceof CostReveal costReveal) {
-                CardCollectionView list = CardLists.getValidCards(p.getCardsIn(costReveal.getRevealFrom()), part.getType().split(";"), p, source, sourceAbility);
-                int amount = part.getAbilityAmount(sourceAbility);
-                boolean hasPaid = payCostPart(controller, p, sourceAbility, hcd.isEffect(), (CostPartWithList)part, amount, list, Localizer.getInstance().getMessage("lblReveal") + orString);
-                if (!hasPaid) { return false; }
-            }
-            else if (part instanceof CostTapType) {
-                CardCollectionView list = CardLists.getValidCards(p.getCardsIn(ZoneType.Battlefield), part.getType().split(";"), p, source, sourceAbility);
-                list = CardLists.filter(list, CardPredicates.CAN_TAP);
-                int amount = part.getAbilityAmount(sourceAbility);
-                boolean hasPaid = payCostPart(controller, p, sourceAbility, hcd.isEffect(), (CostPartWithList)part, amount, list, Localizer.getInstance().getMessage("lblTap") + orString);
-                if (!hasPaid) { return false; }
-            }
-            else if (part instanceof CostPartMana) {
-                if (!((CostPartMana) part).getMana().isZero()) { // non-zero costs require input
-                    mayRemovePart = false;
+                else if (part instanceof CostReturn) {
+                    CardCollectionView list = CardLists.getValidCards(p.getCardsIn(ZoneType.Battlefield), part.getType(), p, source, sourceAbility);
+                    int amount = part.getAbilityAmount(sourceAbility);
+                    boolean hasPaid = payCostPart(controller, p, sourceAbility, hcd.isEffect(), (CostPartWithList)part, amount, list, Localizer.getInstance().getMessage("lblReturnToHand") + orString);
+                    if (!hasPaid) { return false; }
                 }
-            }
-            else if (part instanceof CostPayEnergy) {
-                CounterType counterType = CounterEnumType.ENERGY;
-                int amount = part.getAbilityAmount(sourceAbility);
+                else if (part instanceof CostDiscard) {
+                    int amount = part.getAbilityAmount(sourceAbility);
+                    if ("Hand".equals(part.getType())) {
+                        if (!p.getController().confirmPayment(part, Localizer.getInstance().getMessage("lblDoYouWantDiscardYourHand"), sourceAbility)) {
+                            return false;
+                        }
 
-                if (!mandatory && !p.getController().confirmPayment(part, Localizer.getInstance().getMessage("lblDoYouWantSpendNTargetTypeCounter", amount, counterType.getName()), sourceAbility)) {
-                    return false;
+                        part.payAsDecided(p, PaymentDecision.card(p.getCardsIn(ZoneType.Hand)), sourceAbility, true);
+                    } else if ("Random".equals(part.getType())) {
+                        if (!p.getController().confirmPayment(part, Localizer.getInstance().getMessage("lblWouldYouLikeRandomDiscardTargetCard", amount), sourceAbility)) {
+                            return false;
+                        }
+
+                        part.payAsDecided(p, PaymentDecision.card(Aggregates.random(p.getCardsIn(ZoneType.Hand), amount)), sourceAbility, true);
+                    } else {
+                        CardCollectionView list = CardLists.getValidCards(p.getCardsIn(ZoneType.Hand), part.getType().split(";"), p, source, sourceAbility);
+                        boolean hasPaid = payCostPart(controller, p, sourceAbility, hcd.isEffect(), (CostPartWithList)part, amount, list, Localizer.getInstance().getMessage("lbldiscard") + orString);
+                        if (!hasPaid) { return false; }
+                    }
+                }
+                else if (part instanceof CostReveal costReveal) {
+                    CardCollectionView list = CardLists.getValidCards(p.getCardsIn(costReveal.getRevealFrom()), part.getType().split(";"), p, source, sourceAbility);
+                    int amount = part.getAbilityAmount(sourceAbility);
+                    boolean hasPaid = payCostPart(controller, p, sourceAbility, hcd.isEffect(), (CostPartWithList)part, amount, list, Localizer.getInstance().getMessage("lblReveal") + orString);
+                    if (!hasPaid) { return false; }
+                }
+                else if (part instanceof CostTapType) {
+                    CardCollectionView list = CardLists.getValidCards(p.getCardsIn(ZoneType.Battlefield), part.getType().split(";"), p, source, sourceAbility);
+                    list = CardLists.filter(list, CardPredicates.CAN_TAP);
+                    int amount = part.getAbilityAmount(sourceAbility);
+                    boolean hasPaid = payCostPart(controller, p, sourceAbility, hcd.isEffect(), (CostPartWithList)part, amount, list, Localizer.getInstance().getMessage("lblTap") + orString);
+                    if (!hasPaid) { return false; }
+                }
+                else if (part instanceof CostPartMana) {
+                    if (!((CostPartMana) part).getMana().isZero()) { // non-zero costs require input
+                        mayRemovePart = false;
+                    }
+                }
+                else if (part instanceof CostPayEnergy) {
+                    CounterType counterType = CounterEnumType.ENERGY;
+                    int amount = part.getAbilityAmount(sourceAbility);
+
+                    if (!mandatory && !p.getController().confirmPayment(part, Localizer.getInstance().getMessage("lblDoYouWantSpendNTargetTypeCounter", amount, counterType.getName()), sourceAbility)) {
+                        return false;
+                    }
+
+                    p.payEnergy(amount, source);
+                }
+                else if (part instanceof CostExert) {
+                    part.payAsDecided(p, PaymentDecision.card(source), sourceAbility, hcd.isEffect());
                 }
 
-                p.payEnergy(amount, source);
-            }
-            else if (part instanceof CostExert) {
-                part.payAsDecided(p, PaymentDecision.card(source), sourceAbility, hcd.isEffect());
-            }
+                else if (part instanceof CostPayShards) {
+                    int amount = part.getAbilityAmount(sourceAbility);
 
-            else if (part instanceof CostPayShards) {
-                int amount = part.getAbilityAmount(sourceAbility);
+                    if (!mandatory && !p.getController().confirmPayment(part, Localizer.getInstance().getMessage("lblDoYouWantPay") + " " + amount + " {M}?", sourceAbility)) {
+                        return false;
+                    }
 
-                if (!mandatory && !p.getController().confirmPayment(part, Localizer.getInstance().getMessage("lblDoYouWantPay") + " " + amount + " {M}?", sourceAbility)) {
-                    return false;
+                    p.payShards(amount, source);
                 }
 
-                p.payShards(amount, source);
-            }
+                else {
+                    throw new RuntimeException("GameActionUtil.payCostDuringAbilityResolve - An unhandled type of cost was met: " + part.getClass());
+                }
 
-            else {
-                throw new RuntimeException("GameActionUtil.payCostDuringAbilityResolve - An unhandled type of cost was met: " + part.getClass());
-            }
-
-            if (mayRemovePart) {
-                remainingParts.remove(part);
+                if (mayRemovePart) {
+                    remainingParts.remove(part);
+                }
+            } finally {
+                p.getGame().costPaymentStack.pop();
             }
         }
 

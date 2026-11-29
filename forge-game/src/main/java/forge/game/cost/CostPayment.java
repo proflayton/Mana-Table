@@ -44,7 +44,7 @@ import java.util.function.Predicate;
  * @author Forge
  * @version $Id$
  */
-public class CostPayment extends ManaConversionMatrix {
+public class CostPayment extends ManaConversionMatrix implements CostPaymentContext {
     private final Cost cost;
     private Cost adjustedCost;
     private final SpellAbility ability;

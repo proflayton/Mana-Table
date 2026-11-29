@@ -164,8 +164,10 @@ public class Player extends GameEntity implements Comparable<Player> {
     private final Map<ZoneType, PlayerZone> zones = Maps.newEnumMap(ZoneType.class);
     private List<PlayerZone> extraZones = null;
 
-    private final Map<Long, Integer> adjustLandPlays = Maps.newHashMap();
-    private final Set<Long> adjustLandPlaysInfinite = Sets.newHashSet();
+    // Simultaneously entered sources share timestamps, but each static ability
+    // grants (and retires) its own allowance.
+    private final Table<Long, Integer, Integer> adjustLandPlays = HashBasedTable.create();
+    private final Set<Pair<Long, Integer>> adjustLandPlaysInfinite = Sets.newHashSet();
     private Map<Card, Card> maingameCardsMap = Maps.newHashMap();
 
     private CardCollection currentPlanes = new CardCollection();
@@ -1802,13 +1804,13 @@ public class Player extends GameEntity implements Comparable<Player> {
         if (game.getAction().publishesStaticAbilityEvents()) game.fireEvent(new GameEventPlayerStatsChanged(this));
     }
 
-    public final void addMaxLandPlays(long timestamp, int value) {
-        adjustLandPlays.put(timestamp, value);
+    public final void addMaxLandPlays(long timestamp, int staticId, int value) {
+        adjustLandPlays.put(timestamp, staticId, value);
         getView().updateMaxLandPlay(this);
         fireStaticPlayerStatsChanged();
     }
-    public final boolean removeMaxLandPlays(long timestamp) {
-        boolean changed = adjustLandPlays.remove(timestamp) != null;
+    public final boolean removeMaxLandPlays(long timestamp, int staticId) {
+        boolean changed = adjustLandPlays.remove(timestamp, staticId) != null;
         if (changed) {
             getView().updateMaxLandPlay(this);
             fireStaticPlayerStatsChanged();
@@ -1816,13 +1818,13 @@ public class Player extends GameEntity implements Comparable<Player> {
         return changed;
     }
 
-    public final void addMaxLandPlaysInfinite(long timestamp) {
-        adjustLandPlaysInfinite.add(timestamp);
+    public final void addMaxLandPlaysInfinite(long timestamp, int staticId) {
+        adjustLandPlaysInfinite.add(Pair.of(timestamp, staticId));
         getView().updateUnlimitedLandPlay(this);
         fireStaticPlayerStatsChanged();
     }
-    public final boolean removeMaxLandPlaysInfinite(long timestamp) {
-        boolean changed = adjustLandPlaysInfinite.remove(timestamp);
+    public final boolean removeMaxLandPlaysInfinite(long timestamp, int staticId) {
+        boolean changed = adjustLandPlaysInfinite.remove(Pair.of(timestamp, staticId));
         if (changed) {
             getView().updateUnlimitedLandPlay(this);
             fireStaticPlayerStatsChanged();
