@@ -22,10 +22,12 @@ internal sealed partial class TableApplication
         seatReadoutWorkspaces.Clear();
         if (!TableStudyEnabled || match == null || tableScene == null) return;
         var occupied = FixedSeatReadoutObstacles();
+        var attackTotals = CombatGuide.PlayerAttackTotals(match).ToDictionary(total => total.PlayerId);
         var candidates = tableScene.Seats.Where(seat => seat.PlayerId != match.ViewerId).Select(seat => {
             var player = match.Players.Single(player => player.Id == seat.PlayerId);
-            int incoming = match.Combat?.Attackers.Count(attack => attack.HasDefender && attack.DefendingPlayerId == player.Id) ?? 0;
-            string caption = player.Eliminated ? TimedOut(player.Id) ? "TIMED OUT" : "ELIMINATED" : incoming > 0 ? incoming + " INCOMING" : "";
+            var total = attackTotals.GetValueOrDefault(player.Id);
+            int incoming = total?.Attackers ?? 0;
+            string caption = player.Eliminated ? TimedOut(player.Id) ? "TIMED OUT" : "ELIMINATED" : total?.Caption ?? "";
             bool extended = match.Players.Length > 4;
             bool far = extended ? seat.Geometry.Frame.IsFar : seat.Index == 1;
             if (!far && StateClarity.PlayerStates(player).Length > 0)
@@ -124,6 +126,9 @@ internal sealed partial class TableApplication
         }
         foreach (var item in plan.Text) {
             var color = item.Role == SeatReadoutTextRole.Incoming ? Red : item.Role == SeatReadoutTextRole.Status ? Gold : Ink;
+            // Attack lines can cross this fixed readout after camera movement.
+            // Keep the full measured number legible against their same red ink.
+            if (item.Role == SeatReadoutTextRole.Incoming) canvas.Fill(item.Bounds, new Color(11, 19, 25));
             if (item.Role is SeatReadoutTextRole.LandTotal or SeatReadoutTextRole.Identity or SeatReadoutTextRole.ResourceSummary
                 && item.Bounds.Contains(pointer)) color = Blue;
             canvas.Text(item.Text, item.Bounds.X, item.Bounds.Y, color, item.Size, item.Bounds.Width, 80, item.Bold);

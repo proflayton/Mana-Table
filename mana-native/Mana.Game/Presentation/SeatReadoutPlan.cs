@@ -94,10 +94,11 @@ internal sealed record SeatReadoutPlan(int PlayerId, int Seat, int SeatOrdinal, 
         }
         var counters = states.Count == 0 ? Rectangle.Empty : states.Select(item => item.Bounds).Aggregate(Rectangle.Union);
         if (caption.Length > 0) {
-            var measured = measure(caption, .53f, column, true);
+            float captionSize = incoming ? .65f : .53f;
+            var measured = measure(caption, captionSize, column, true);
             int captionX = across ? stateX : x;
             int captionY = across ? counters.IsEmpty ? y : counters.Bottom + gap : counters.IsEmpty ? landY : counters.Bottom + gap;
-            texts.Add(new(caption, new(captionX, captionY, measured.X, measured.Y), .53f, true,
+            texts.Add(new(caption, new(captionX, captionY, measured.X, measured.Y), captionSize, true,
                 incoming ? SeatReadoutTextRole.Incoming : SeatReadoutTextRole.Status));
         }
         return new(player.Id, seat, seatOrdinal, texts.AsReadOnly(), states.AsReadOnly(), hidden, counters);
