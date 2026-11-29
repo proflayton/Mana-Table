@@ -94,9 +94,21 @@ final class ResolutionBatchProjection {
         }
         nodes.add(List.of(ability.getClass().getName(), params(ability.getMapParams()), variables(ability.getSVars()), targets));
         if (ability.getSubAbility() != null && !shape(ability.getSubAbility(), viewer, identity, nodes, seen)) return false;
-        // Additional branches are not equivalent merely because their headline
-        // matches. Do not certify an unsupported graph as a simple repetition.
-        return ability.getAdditionalAbilities().isEmpty() && ability.getAdditionalAbilityLists().isEmpty();
+        // Include the complete named program, not just its headline. Edge labels
+        // distinguish swapped outcomes; the same visibility/cycle/size guards
+        // apply to every nested branch. This describes repetition, never a
+        // prediction of which branch each individual occurrence will take.
+        for (var entry : new TreeMap<>(ability.getAdditionalAbilities()).entrySet()) {
+            nodes.add(List.of("additional", entry.getKey()));
+            if (!shape(entry.getValue(), viewer, identity, nodes, seen)) return false;
+        }
+        for (var entry : new TreeMap<>(ability.getAdditionalAbilityLists()).entrySet()) {
+            for (int index = 0; index < entry.getValue().size(); index++) {
+                nodes.add(List.of("additional-list", entry.getKey(), index));
+                if (!shape(entry.getValue().get(index), viewer, identity, nodes, seen)) return false;
+            }
+        }
+        return true;
     }
 
     private static Map<String, String> params(Map<String, String> original) {

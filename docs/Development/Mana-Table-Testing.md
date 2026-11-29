@@ -2817,6 +2817,19 @@ two AI drivers; it does not prove networked mixed-lobby behavior. The standalone
 fixture/production JARs and a disposable profile. Its local evidence is not
 exact-source release-package verification.
 
+Adding `--tribute-batch` exercises Springleaf Parade for X=28 and Tribute to the
+World Tree with one finite client driver and three actual AI drivers. It uses
+the production 2.4-second pacing clock and requires one initial beat, zero renewed
+waits after progress starts and all 28 independent counter results within the
+unchanged 30-second workload bound. Three production no-response grants must
+account for 84 certified engine priority passes, with zero per-input bot policy
+evaluations or PassPriority commands. Observer acknowledgements still maintain
+current delivery/response fences. The result keeps elapsed time, grants, control
+requests and the certified pass count; it does not call those acknowledgements free.
+The finite client must send exactly one grant and zero individual priority passes.
+The native engine smoke lane runs both variants. Neither local simulation is a
+network-latency benchmark or proof that a remote human will yield priority.
+
 `AiHostRegression` also checks fresh authority after a public pacing beat,
 divergent viewer-local event sequences and retention of original host failures.
 `AutomatedWireFailureChecks` verifies the shipping provider's private diagnostic

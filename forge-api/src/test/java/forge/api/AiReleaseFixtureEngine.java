@@ -170,6 +170,13 @@ public final class AiReleaseFixtureEngine {
                 cards.addAll(Collections.nCopies(50, "Memnite"));
                 yield cards;
             }
+            case "AI cadence Tribute twenty-eight" -> {
+                var main = players.get(0).getDeck().getMain();
+                main.clear(); main.add(StaticData.instance().getCommonCards().getCard("Springleaf Parade"), 99);
+                var cards = new ArrayList<>(List.of("Tribute to the World Tree"));
+                cards.addAll(Collections.nCopies(30, "Forest"));
+                yield cards;
+            }
             default -> null;
         };
         if (extras == null) return;

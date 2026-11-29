@@ -15,22 +15,24 @@ internal static class LargeTableCapture
 {
     internal static void Run(string profile, Point? size, string? artCache, string captureView, bool fixtureArt = false)
     {
-        if (captureView is not ("table" or "lobby" or "access" or "admission" or "admission-failed" or "target-restrictions" or "combat-totals"))
+        if (captureView is not ("table" or "lobby" or "access" or "admission" or "admission-failed" or "target-restrictions" or "combat-totals" or "trigger-batch"))
             throw new ArgumentOutOfRangeException(nameof(captureView));
         Directory.CreateDirectory(profile);
         new PlayPreferences { Automatic = false, ReducedMotion = true, Sounds = false }.Save(profile);
         bool targeting = captureView == "target-restrictions";
         var state = targeting ? TargetRestrictionWireChecks.Decode(TargetRestrictionWireChecks.Wire())
+            : captureView == "trigger-batch" ? TriggerBatchPresentationChecks.State()
             : captureView == "combat-totals" ? CombatPlayerTotalsChecks.State(3)
             : captureView == "access" ? LargeTablePlayAccessChecks.CaptureState() : LargeTableChecks.State(6, 0);
-        if (!targeting) state = LargeTableChecks.WithFarMana(LargeTableChecks.WithRemoteHandCount(state, 7));
+        if (!targeting && captureView != "trigger-batch") state = LargeTableChecks.WithFarMana(LargeTableChecks.WithRemoteHandCount(state, 7));
         string fixture = Path.Combine(profile, targeting ? "target-restriction-authored-fixture.json"
+            : captureView == "trigger-batch" ? "trigger-batch-authored-fixture.json"
             : captureView == "combat-totals" ? "combat-totals-authored-fixture.json" : "six-seat-authored-fixture.json");
         File.WriteAllText(fixture, JsonSerializer.Serialize(state));
         var engine = new InteractionScenarioEngine(); engine.Present(state);
         using ICardArtSource source = fixtureArt ? new CardReadingArtFixture() : new MagicArtSource(artCache ?? profile);
         bool admission = captureView is "admission" or "admission-failed";
-        bool table = captureView is "table" or "access" or "target-restrictions" or "combat-totals";
+        bool table = captureView is "table" or "access" or "target-restrictions" or "combat-totals" or "trigger-batch";
         var services = table ? TestTableServices.For(engine) : CooperativeLobbyInteractionChecks.CreateCaptureServices(
             holdAdmission: admission, failAdmission: captureView == "admission-failed");
         using var window = new TableWindow(services, profile, null, null, size,
@@ -47,7 +49,7 @@ internal static class LargeTableCapture
             .Where(card => !card.FaceDown).ToArray();
         window.Automation = targeting ? new TargetRestrictionCapture(window.TestPort, engine, cards)
             : table ? new Capture(window.TestPort, cards, state.Players.Length,
-                captureView == "combat-totals" ? "combat-player-totals" : "six-seat-overview", fixtureArt) : new LobbyCapture(window.TestPort, captureView);
+                captureView == "trigger-batch" ? "trigger-batch" : captureView == "combat-totals" ? "combat-player-totals" : "six-seat-overview", fixtureArt) : new LobbyCapture(window.TestPort, captureView);
         window.Run();
     }
 

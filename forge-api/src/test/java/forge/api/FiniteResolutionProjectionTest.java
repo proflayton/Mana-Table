@@ -28,6 +28,26 @@ import static org.testng.Assert.*;
 public class FiniteResolutionProjectionTest {
     private static final Gson JSON = new Gson();
 
+    @Test public void branchTriggersGroupOnlyWhenEveryNamedBranchHasTheSameRulesGraph() throws Exception {
+        try (var fixture = new Fixture()) {
+            var source = fixture.add("Tribute to the World Tree");
+            var ability = AbilityFactory.getAbility(source.getSVar("TrigBranch"), source);
+            ability.setActivatingPlayer(fixture.actor()); ability.setTrigger(source.getTriggers().get(0));
+            var group = fixture.group(ability);
+            assertNotNull(group, "The same Tribute trigger program must remain a readable repeated group");
+            var copy = ability.copy(); copy.setActivatingPlayer(fixture.actor());
+            assertEquals(fixture.group(copy), group);
+            var counter = copy.getAdditionalAbility("FalseSubAbility");
+            assertNotNull(counter);
+            counter.getMapParams().put("CounterNum", "3");
+            assertNotEquals(fixture.group(copy), group, "Different nested outcomes must never borrow a group from their headline");
+            // Add a cyclic graph edge without changing the root's separate
+            // execution parent (the setter deliberately rewrites that parent).
+            ability.getAdditionalAbilities().put("cycle", ability);
+            assertNull(fixture.group(ability), "A cyclic program cannot be certified as a repeated trigger");
+        }
+    }
+
     @Test public void structuralGroupsAndPaymentTermsNeverBorrowDisplayTextOrUnknownCosts() throws Exception {
         try (var fixture = new Fixture()) {
             var source = fixture.add("Nadir Kraken");

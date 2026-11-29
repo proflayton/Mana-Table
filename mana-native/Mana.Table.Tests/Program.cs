@@ -228,7 +228,7 @@ internal static class Program
             }
             if (args.Contains("--smoke-ai-repeated-cadence")) {
                 AiRepeatedCadenceEngineJourney.RunStandaloneAsync(paths, Arg("--production-engine-jar")
-                    ?? throw new ArgumentException("The cadence journey requires its real production engine dependency.")).GetAwaiter().GetResult();
+                    ?? throw new ArgumentException("The cadence journey requires its real production engine dependency."), args.Contains("--tribute-batch")).GetAwaiter().GetResult();
                 return 0;
             }
             if (args.Contains("--smoke-priority-responses")) {

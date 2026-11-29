@@ -4001,3 +4001,37 @@ reviewed projections rather than entries invented in the player-state collection
 Public face-down characteristics remain available without printed identity, rules
 text, artwork or hidden faces. Raw keyword scripting strings and live mutable
 engine views are never a fallback for missing public coverage.
+
+## Proposed shared ability traversal refactor
+
+**Follow-up proposal, not implemented by the trigger-batch change.** Cost previews,
+action metadata, repetition groups and finite-stack witnesses currently traverse
+SpellAbility graphs separately. Tribute's named branches were understood during
+execution but excluded by the repetition projection. The Great Henge preview
+also required its own conservative read path. Supporting a rule shape in one
+consumer does not currently establish support in the others.
+
+The next refactor should provide one read-only traversal of subabilities, named
+additional abilities and ordered ability lists, with explicit edge identity,
+cycle/alias handling and bounded work. Forge continues to execute all rules.
+Audience filtering, current occurrence identity and detached-query ownership
+remain explicit inputs to projections. Traversal must never call controllers,
+change live faces or update continuous effects.
+
+Move one consumer at a time onto that traversal, beginning with repetition and
+finite-stack witnesses. Keep cost certainty, resource funding, visibility and
+automatic-answer eligibility as separate validations over the shared structure;
+recognizing a branch must not authorize its choices or payments. Preserve current
+wire fields and legacy fallback behavior until each migration is verified.
+
+Retain real-engine branch, X-cost and queue regressions as migration contracts.
+Add shared cases for changed nested outcomes, reordered named edges, aliased or
+cyclic graphs, hidden nested targets and work limits. Keep native tests for
+new-response/required-choice interruptions and accepted completion receipts.
+
+The performance contract for finite batches is separate from their rule count:
+the 28-trigger regression retains all 112 four-seat priority checks while requiring
+one client grant, three bot grants, no individual priority commands and no renewed
+AI response beats. Preserve bounded observation acknowledgements and interrupt
+fences. Profile execution, observation/projection and IPC separately before caching
+or coalescing further work; fewer clicks alone does not establish lower latency.
