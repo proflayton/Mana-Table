@@ -63,6 +63,9 @@ manual runs. See the testing guide's
 
 A PR should explain the concrete problem, resulting behavior, and checks run.
 Include screenshots for visible changes and mention remaining limitations.
+Post the actual images in the PR or its comments. For changes to visible motion
+or its timing, also include a short clip or before/during/after captures at normal
+play speed; a settled screenshot alone cannot demonstrate motion or timing.
 Record human review separately as pending, issues, accepted or not applicable,
 identifying the exact candidate, reviewed journey and scope, and reviewer feedback.
 Passing automation and agent inspection do not supply human approval.

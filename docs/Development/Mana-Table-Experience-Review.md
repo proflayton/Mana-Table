@@ -30,6 +30,42 @@ all slow edges are fixed. Native announcement/read gates and the moving priority
 cue are unchanged. Agent timing and regression checks do not supply human
 approval of the resulting cadence.
 
+## Preserve visible feedback while reducing waits
+
+**Player requirement, 29 November 2026; human motion review pending.** Faster
+gameplay still needs animations and clear UI feedback for meaningful events.
+The [supplied Arena references](#mtga-references-reviewed-21-october-2026) show
+source/recipient emphasis, recognizable cards and mana beside its player.
+Those stills establish spatial relationships, not animation durations. The
+following timing and review requirements are Mana Table's adaptation.
+
+Follow the whole journey: the player starts or observes a play, sees its source
+and any targets, follows the actual engine transition, then reads the settled
+result. Source inspection of the pacing candidate found these existing paths:
+
+| Event | Feedback to preserve and review at normal play speed |
+| --- | --- |
+| A card is played or changes zones | Keep its recognizable face and source/destination continuous where visibility permits; an ability does not move its source permanent. Milling's explicit library-to-graveyard flight remains a separate pending change in [PR #160](https://github.com/proflayton/Mana-Table/pull/160). |
+| Mana is produced or spent | Show any actual source activation/tap, update its player's pool immediately and emphasize the reported change. A pool decrease alone does not prove payment rather than conversion or emptying. |
+| An effect resolves | Connect the reported source to affected occurrences and show damage, life, counters or other reported results at their recipients. Retain current state and inspectable detail after the transient cue ends. |
+| Many equivalent events happen | Use a bounded shared wave and accurate counts/per-recipient results. Preserve distinct causes and required choices; check that faster host progress neither drops feedback nor builds an unread animation queue. |
+| A real response or required choice is waiting | Keep the current responder, source and decision understandable and reachable. Routine automatic handoffs should remain quieter than actual actions. The existing travelling priority cue is still an open review item. |
+| Reduced motion is enabled | Keep source/recipient emphasis, quantities and the settled result without requiring travelling cards or chips to explain the action. |
+
+The host's reading clock and the presentation's event/motion lifetimes are
+separate. Removing a redundant host wait must not discard event receipts or
+shorten an unrelated reading opportunity. Concurrent cues should share time
+where possible; a whole table or a large batch must not acquire one full pause
+per observer or equivalent occurrence. Visibility and current action authority
+continue to govern every face and interaction.
+
+Review the faster candidate at 1000x740 and a larger window, including 130% text,
+normal/reduced motion, and a crowded batch. Capture before/during/after frames
+or a short clip at actual game speed: screenshots alone cannot establish timing.
+The acceptance question is whether a person can identify what acted, what it
+affected and what changed without developer narration. Source inspection and
+automated geometry/timing checks do not supply that human approval.
+
 ## Keep a payment moving as history rolls: source candidate
 
 **Player report: AI mana tapping too slow; human review of the fix pending.**
@@ -1710,6 +1746,12 @@ this finding does not establish the cause of the secondhand target-selection rep
    gained abilities must remain inspectable after an animation, with their sources
    where the engine reports them. Repeated labels and a paragraph of
    changes cannot substitute for that relationship.
+   Faster progression must preserve visible action feedback: recognizable card
+   movement, source/recipient emphasis and accurate resource/result updates.
+   Equivalent batch events share a bounded presentation beat with truthful
+   counts, while distinct causes and required choices remain identifiable.
+   Reduced motion must explain the same outcome. Review motion at actual game
+   speed as well as settled screenshots; fewer waits alone do not establish UX.
    Persistent relationships belong in placement: keep Auras and Equipment
    beneath their host with individually reachable artwork edges.
    Public-zone inspection also needs the relevant casting route, its cost and
