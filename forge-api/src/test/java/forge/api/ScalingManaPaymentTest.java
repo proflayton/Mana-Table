@@ -35,6 +35,101 @@ import static org.testng.Assert.*;
 
 /** Real producers and the human payment input, rather than a sort-only policy fixture. */
 public class ScalingManaPaymentTest {
+    @DataProvider public Object[][] filterPayments() {
+        return new Object[][] {
+            {"prairie-gw", "G W", List.of("Sungrass Prairie", "Forest"), 2, 0},
+            {"prairie-generic", "2", List.of("Sungrass Prairie", "Forest"), 2, 0},
+            {"prairie-mixed", "1 G W", List.of("Sungrass Prairie", "Forest", "Plains"), 3, 0},
+            {"prairie-double-white", "W W", List.of("Sungrass Prairie", "Forest", "Plains"), 3, 1},
+            {"prairie-double-green", "G G", List.of("Sungrass Prairie", "Forest", "Plains"), 3, 1},
+            {"prairie-chain", "G W W", List.of("Sungrass Prairie", "Sungrass Prairie", "Forest"), 3, 0},
+            {"prairie-chain-green", "G G W", List.of("Sungrass Prairie", "Sungrass Prairie", "Forest"), 3, 0},
+            {"prairie-chain-colorless-seed", "G W W", List.of("Sungrass Prairie", "Sungrass Prairie", "Sol Ring"), 3, 1},
+            {"prairie-chain-keeps-colorless", "C G W W", List.of("Sungrass Prairie", "Sungrass Prairie", "Forest", "Wastes"), 4, 0},
+            {"prairie-large-board", "G W W", java.util.stream.Stream.concat(List.of("Sungrass Prairie", "Sungrass Prairie").stream(),
+                java.util.Collections.nCopies(24, "Forest").stream()).toList(), 3, 0},
+            {"mixed-filter-chain", "U W W", List.of("Sungrass Prairie", "Skycloud Expanse", "Forest"), 3, 0},
+            {"three-filter-chain", "R G W W", List.of("Sungrass Prairie", "Sungrass Prairie", "Mossfire Valley", "Forest"), 4, 0},
+            {"signet-chain", "G W W", List.of("Selesnya Signet", "Selesnya Signet", "Forest"), 3, 0},
+            {"prairie-colorless-seed", "G W", List.of("Sungrass Prairie", "Sol Ring"), 2, 1},
+            {"prairie-colored-reserve", "2 G", List.of("Sungrass Prairie", "Forest", "Wastes"), 3, 0}
+        };
+    }
+
+    @Test(timeOut = 30000)
+    public void unseededFilterCycleIsNotFreeMana() throws Exception {
+        try (var fixture = new Fixture()) {
+            var first = fixture.add("Sungrass Prairie", ZoneType.Battlefield);
+            var second = fixture.add("Selesnya Signet", ZoneType.Battlefield);
+            var payment = fixture.payment("G W");
+            fixture.inState(() -> {
+                assertNull(payment.preview(), "Two filters without seed mana cannot bootstrap one another");
+                assertFalse(first.isTapped()); assertFalse(second.isTapped());
+                assertEquals(fixture.actor().getManaPool().totalMana(), 0);
+                return null;
+            });
+        }
+    }
+
+    @Test(timeOut = 30000)
+    public void floatedSeedCanFundTheSameFilterChain() throws Exception {
+        try (var fixture = new Fixture()) {
+            var first = fixture.add("Sungrass Prairie", ZoneType.Battlefield);
+            var second = fixture.add("Sungrass Prairie", ZoneType.Battlefield);
+            var forest = fixture.add("Forest", ZoneType.Battlefield);
+            fixture.floatSource(forest);
+            var payment = fixture.payment("G W W");
+            fixture.inState(() -> { assertNotNull(payment.preview()); assertEquals(fixture.actor().getManaPool().totalMana(), 1); return null; });
+            fixture.auto(payment);
+            fixture.inState(() -> {
+                assertTrue(payment.getRemainingManaCost().isPaid());
+                assertTrue(first.isTapped() && second.isTapped()); assertEquals(fixture.actor().getManaPool().totalMana(), 0);
+                return null;
+            });
+        }
+    }
+
+    @Test(timeOut = 30000)
+    public void explicitPoolAllocationsValidateTheWholeBillBeforeSpending() throws Exception {
+        try (var fixture = new Fixture()) {
+            fixture.floatSource(fixture.add("Forest", ZoneType.Battlefield));
+            var payment = fixture.payment("2");
+            fixture.inState(() -> {
+                var ability = payment.ability();
+                var part = ability.getPayCosts().getCostMana();
+                var unit = fixture.actor().getManaPool().iterator().next();
+                assertFalse(part.payAsDecided(fixture.actor(), forge.game.cost.PaymentDecision.mana(List.of(unit)), ability, false),
+                    "A partial allocation cannot drain the pool and then discover a shortfall");
+                assertFalse(part.payAsDecided(fixture.actor(), forge.game.cost.PaymentDecision.mana(List.of(unit, unit)), ability, false),
+                    "One floating unit cannot pay twice");
+                assertEquals(fixture.actor().getManaPool().totalMana(), 1);
+                assertTrue(ability.getPayingMana().isEmpty());
+                return null;
+            });
+        }
+    }
+
+    @Test(dataProvider = "filterPayments", timeOut = 30000)
+    public void filterPreviewAndActualHumanAutoAgree(String name, String bill, List<String> names, int tapped, int floating) throws Exception {
+        try (var fixture = new Fixture()) {
+            var sources = names.stream().map(card -> fixture.add(card, ZoneType.Battlefield)).toList();
+            var payment = fixture.payment(bill);
+            fixture.inState(() -> {
+                assertNotNull(payment.preview(), "Legal filter payment must be offered: " + name);
+                assertTrue(sources.stream().noneMatch(Card::isTapped), "Preview must not tap seed mana or filters");
+                assertEquals(fixture.actor().getManaPool().totalMana(), 0, "Preview must not alter the pool");
+                return null;
+            });
+            fixture.auto(payment);
+            fixture.inState(() -> {
+                assertTrue(payment.getRemainingManaCost().isPaid(), "Auto must execute the advertised filter payment: " + name);
+                assertEquals(sources.stream().filter(Card::isTapped).count(), (long)tapped, name);
+                assertEquals(fixture.actor().getManaPool().totalMana(), floating, name);
+                return null;
+            });
+        }
+    }
+
     @Test(timeOut = 30000)
     public void sharedSourceFactsNeverEvaluateRandomAmountsOrMutateTheResource() throws Exception {
         try (var fixture = new Fixture()) {
@@ -220,6 +315,15 @@ public class ScalingManaPaymentTest {
                 actor().getZone(zone).add(card); card.setSickness(false); return card;
             });
         }
+        void floatSource(Card source) {
+            inState(() -> {
+                var ability = source.getManaAbilities().get(0); ability.setActivatingPlayer(actor());
+                assertTrue(new forge.game.cost.CostPayment(ability.getPayCosts(), ability)
+                    .payComputerCosts(new forge.ai.AiCostDecision(actor(), ability, false, true)));
+                table.game.getStack().addAndUnfreeze(ability);
+                return null;
+            });
+        }
         Card elevator(int counters) {
             var source = add("The Eternity Elevator", ZoneType.Battlefield);
             return inState(() -> {
@@ -303,6 +407,7 @@ public class ScalingManaPaymentTest {
             captureOriginalManaCost();
         }
         void arm() { armed = true; }
+        SpellAbility ability() { return saPaidFor; }
         CardCollection preview() {
             var result = new AtomicReference<CardCollection>();
             runAsAi(() -> result.set(ComputerUtilMana.getManaSourcesToPayCost(

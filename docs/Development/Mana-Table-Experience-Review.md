@@ -1644,6 +1644,15 @@ avoidable excess without introducing extra activations, life payment or
 consumption. Automated payment assertions establish rules results; they do not
 approve the player's source-selection expectations.
 
+The 29 November Sungrass Prairie report adds paid producers to that lesson.
+Reproductions found a Forest and two Prairies (or two Signets) could legally fund
+`{G}{W}{W}` but Auto pay's preview rejected the chain. Keep the same Auto pay
+gesture and its existing source preview; account for activation order and the
+specific pool units each filter spends before paying the spell. Test existing
+floating seed mana and scarce colored/colorless requirements. A collection of
+gross producer outputs is not a payment sequence. Avoiding unnecessary excess
+must also preserve the better output when both modes tap the same permanent.
+
 1. **Design the journey before its controls.** Identify the player's intent,
    source, target, gesture and visible result. Moving the same generic Activate
    button from a dialog to a corner or over the artwork does not fix its purpose.

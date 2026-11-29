@@ -1,5 +1,18 @@
 # Testing Mana Table
 
+## Paid mana filters
+
+`ScalingManaPaymentTest` compares preview and the real human Auto input for
+Sungrass Prairie, other fixed-output filter lands and Signets. Cases include
+double-colored bills, two/three-filter chains, colorless seed mana, preserving a
+required true-colorless unit, a manually floated seed, and an unseeded cycle.
+Explicit pool allocation checks reject partial/duplicate bills before spending.
+These tests run in ordinary API CI. The initial two-filter Prairie and Signet
+cases failed before the fix despite legal funding for `{G}{W}{W}`. The original
+`AutoPayExcessManaTest` covers the Lathiel Sol Ring report and its controls. The
+shared-source tests also keep better modes on one tapped source; avoiding excess
+must not choose its one-mana mode instead of its larger counter-based output.
+
 ## Running attack totals
 
 `CombatPlayerTotalsChecks` runs in the native `match-header` presentation group

@@ -165,6 +165,30 @@ public class CostPartMana extends CostPart {
     public boolean payAsDecided(Player payer, PaymentDecision pd, SpellAbility sa, final boolean effect) {
         sa.clearManaPaid();
 
+        // A structured allocation is a choice of actual pool units, not a cost
+        // override. Validate the whole allocation against this adjusted bill
+        // before spending any unit. Ordinary interactive payment is unchanged.
+        if (pd.mana != null) {
+            var pool = payer.getManaPool();
+            var available = new java.util.ArrayList<forge.game.mana.Mana>();
+            pool.forEach(available::add);
+            var bill = new ManaCostBeingPaid(getManaCostFor(sa));
+            for (var mana : pd.mana) {
+                if (!available.remove(mana) || !mana.meetsManaRestrictions(sa)
+                        || !sa.allowsPayingWithShard(mana.getSourceCard(), mana.getColor()) || !bill.isNeeded(mana, pool)) return false;
+                bill.payMana(mana, pool);
+            }
+            if (!bill.isPaid()) return false;
+            bill = new ManaCostBeingPaid(getManaCostFor(sa));
+            for (var mana : pd.mana) {
+                if (!pool.tryPayCostWithMana(sa, bill, mana, false)) {
+                    pool.refundMana(sa.getPayingMana()); sa.clearManaPaid(); return false;
+                }
+                sa.getPayingMana().add(mana);
+            }
+            return bill.isPaid();
+        }
+
         ManaConversionMatrix old = new ManaConversionMatrix();
         old.restoreColorReplacements();
         old.applyCardMatrix(payer.getManaPool());

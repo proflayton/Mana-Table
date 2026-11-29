@@ -711,6 +711,13 @@ public class ComputerUtilMana {
             applyOwnManaConvert(manapool, ai, sa, effect);
         }
 
+        var filterPlan = FilterManaPayment.find(cost, sa, ai);
+        if (filterPlan != null) {
+            if (test) FilterManaPayment.previewPaid(filterPlan, cost, ai);
+            else if (!FilterManaPayment.execute(filterPlan, cost, sa, ai, effect)) return null;
+            return filterPlan.abilities();
+        }
+
         // not worth checking if it makes sense to not spend floating first
         if (manapool.payManaCostFromPool(cost, sa, test, manaSpentToPay)) {
             CostPayment.handleOfferings(sa, test, cost.isPaid());
@@ -994,15 +1001,22 @@ public class ComputerUtilMana {
             return candidates;
         }
         final SpellAbility first = candidates.iterator().next();
+        final Integer firstOutput = ManaSourceFacts.comparableTapOutput(first);
         if (first.getHostCard().isCreature() || !ManaSourceFacts.simpleTapSourceIsStable(first)
-                || first.totalAmountOfManaGenerated(paidFor, true) <= 1) {
+                || firstOutput == null || firstOutput <= 1) {
             return candidates;
         }
         for (final SpellAbility candidate : candidates) {
-            if (candidate.getHostCard().isCreature() || candidate.totalAmountOfManaGenerated(paidFor, true) != 1
+            final Integer output = ManaSourceFacts.comparableTapOutput(candidate);
+            if (candidate.getHostCard().equals(first.getHostCard()) || candidate.getHostCard().isCreature()
+                    || output == null || output != 1
                     || !ManaSourceFacts.simpleTapSourceIsStable(candidate)) {
                 continue;
             }
+            // Tapping the same permanent spends the same resource either way:
+            // do not suppress a better mode merely to leave less floating.
+            if (candidates.stream().anyMatch(other -> other.getHostCard().equals(candidate.getHostCard())
+                    && ManaSourceFacts.comparableTapOutput(other) != null && ManaSourceFacts.comparableTapOutput(other) > 1)) continue;
             final List<SpellAbility> ordered = new ArrayList<>(candidates);
             ordered.remove(candidate);
             ordered.add(0, candidate);

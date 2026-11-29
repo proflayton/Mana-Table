@@ -1,5 +1,30 @@
 # Mana Table architecture
 
+## Fixed-output filter payment: source candidate
+
+Human Auto pay uses Forge's payment utility. A bounded forward witness now admits
+chained stable tap filters such as Sungrass Prairie and Signets: reserve the
+activation's exact pool units, produce the fixed output, then pay the outer bill.
+This prevents counting output before funding activation, spending the next
+filter's seed on the spell, or mistaking an unseeded cycle for mana. The same
+witness drives read-only availability and actual source ordering.
+
+`FilterManaPayment` covers ordinary colored/generic/colorless bills up to 32 mana,
+at most 48 eligible source cards and 8,192 search work units, literal fixed output,
+generic activation costs and normal unrestricted pool mana. It requires at least
+two distinct filter sources; shorter ordinary routes retain existing preferences.
+Dynamic output, conversion, replacement/tap triggers, destructive costs,
+restricted mana and unsupported or exhausted searches retain the existing path.
+This is not a completeness claim for every mana ability. Source facts use query
+copies and never run production during a preview.
+
+The existing internal `PaymentDecision.mana` allocation can now pay `CostPartMana`.
+The rules cost validates every allocated current unit, its spending restrictions,
+and the whole adjusted bill before removing anything. An insufficient or duplicate
+allocation cannot partially drain the pool. Execution retains normal cost
+ownership, tap payment, mana production and spending receipts. No wire schema,
+card script or UI control changes.
+
 Mana Table's sole client is MonoGame (`mana-native`), backed by the Java adapter
 (`forge-api`). Forge remains the installed rules engine. Switching a seat between local and remote must not change game logic,
 decisions, visibility, or presentation.

@@ -47,6 +47,18 @@ public class AutoPayExcessManaTest {
         };
     }
 
+    @Test(groups = "canonical-interaction", timeOut = 90000)
+    public void twoPrairiesAndASeedLandCastTheActualThreeManaSpell() throws Exception {
+        try (var game = new RulesScenario("auto-pay-prairie-chain-cast",
+                Map.of(0, List.of("Sungrass Prairie", "Sungrass Prairie", "Forest")),
+                "Mirri, Weatherlight Duelist", "Lathiel, the Bounteous Dawn")) {
+            var payment = begin(game, "Mirri, Weatherlight Duelist");
+            var paid = pay(game, payment, "Mirri, Weatherlight Duelist");
+            assertEquals(tapped(paid), 3, "Both actual filters and their seed land pay the spell");
+            assertEquals(pool(paid), 0);
+        }
+    }
+
     @Test(dataProvider = "ordinaryPayments", groups = "canonical-interaction", timeOut = 90000)
     public void exactPaymentKeepsBundledManaColorlessAndOtherCostsCorrect(String name, String spell, List<String> sources,
             boolean ringTapped, int floating, int sourceTaps) throws Exception {
