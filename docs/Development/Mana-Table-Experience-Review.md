@@ -1624,6 +1624,35 @@ The existing widened arithmetic and explicit confirmation route remain intact.
 The authored pointer regression is separate from real-engine casting evidence;
 this finding does not establish the cause of the secondhand target-selection report.
 
+## Read current casting cost: 28 November 2026
+
+**Source candidate; human review pending.** The player's supplied Mana Table
+screenshot shows The Great Henge's printed {7}{G}{G} repeated under SPELL COST,
+with no current reduction. The player cannot determine what casting will spend.
+The existing [Arena hover reference](https://mtgarena-support.wizards.com/hc/en-us/articles/43247211334292-Patch-Notes-2025-53-0)
+documents reading proposed mana sources before committing. Our adaptation keeps
+the same hand occurrence, full card face, source-attached cast action and existing
+cost caption. That reference does not establish our cost-adjustment calculation
+or prove its behavior for every Magic mechanic.
+
+The intent is to read the price of the current casting route. Hovering or clicking
+the hand card requests its current authorized source catalog; the existing bill
+shows CURRENT SPELL COST when Forge can evaluate deterministic adjustments.
+With a six-power creature, The Great Henge reads {1}{G}{G} alongside its original
+{7}{G}{G} face. Inspection spends nothing. The cast gesture still begins the
+ordinary engine journey, whose actual unpaid bill replaces the preview.
+BASE SPELL COST explicitly warns that unresolved choices or unsupported modifiers
+can change the amount. X remains a casting choice. Adjusted commander tax appears
+once; unknown base costs retain the existing public-tax addition.
+
+Real-engine checks compare these previews with actual payment for no reduction,
+greatest power, multiple generic discounts, a raise before reduction, Trinisphere,
+and commander tax. Repeated reads preserve state and retained execution handles;
+losing the strongest creature invalidates the old reduction. Presentation checks
+exercise current/base captions, source replacement and tax once, separately from
+the actual Forge rules checks. Review images at 1000x740 and 1540x980 show the
+production reader with real artwork; the controlled fixture is not a live game.
+
 ## Design rules learned from player feedback
 
 1. **Design the journey before its controls.** Identify the player's intent,

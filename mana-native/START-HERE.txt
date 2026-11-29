@@ -594,6 +594,11 @@ Passing or Action submitted panel. Auto stays beside your portrait; required
 choices, real responses and errors still appear when they need attention.
 Spells keep their source, pending effect and recipients together. Match history
 retains the public events.
+Source candidate: hovering or reading a casting action shows CURRENT SPELL COST
+when Forge can include its current reductions and taxes. For example, The Great
+Henge costs {1}{G}{G} with a six-power creature. BASE SPELL COST means casting
+choices or unsupported adjustments may change that amount. Reading spends nothing;
+the payment prompt shows the actual remaining bill after you start casting.
 The source version names the acting player and shows why Auto is paused.
 In this source candidate, Auto pass and Pass once replace the ambiguous
 Pass for now / Pass turn combination. Auto pass skips only unchanged,

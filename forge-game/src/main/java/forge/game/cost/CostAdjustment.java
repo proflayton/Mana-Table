@@ -30,9 +30,114 @@ import org.apache.commons.lang3.StringUtils;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 
 public class CostAdjustment {
+
+    /**
+     * Current, choice-free mana cost of a detached source offer. This never runs
+     * payment, controller callbacks, alternate-face evaluation or static-effect
+     * updates. Unsupported expressions/choices deliberately leave the base cost
+     * unknown; the execution paths below remain the authority for the actual bill.
+     */
+    public static Optional<Cost> preview(final SpellAbility sa) {
+        if (!sa.isQueryCopy() || sa.getActivatingPlayer() == null || sa.getPayCosts() == null
+                || !sa.getPayCosts().hasManaCost() || sa.isCastFaceDown() || sa.isOffering() || sa.isEmerge()
+                || sa.isPowerUp() || sa.hasParam("Announce") || sa.hasParam("TapCreaturesForMana")
+                || sa.getCardState() != sa.getHostCard().getCurrentState()) return Optional.empty();
+        final Card host = sa.getHostCard();
+        final Player actor = sa.getActivatingPlayer();
+        // Casting a borrowed card changes its controller before reductions are
+        // evaluated. Do not evaluate a YouCtrl count against its present owner.
+        if (sa.isSpell() && host.getController() != actor) return Optional.empty();
+        final CostPartMana base = sa.getPayCosts().getCostMana();
+        if (base.getAmountOfX() != 0 || base.isExiledCreatureCost() || base.isEnchantedCreatureCost()
+                || base.isCostPayAnyNumberOfTimes() || base.getMaxWaterbend() != null) return Optional.empty();
+        for (SpellAbility part = sa; part != null; part = part.getSubAbility()) {
+            if (part.usesTargeting() || part.hasParam("Choices")) return Optional.empty();
+        }
+        // Cost-bearing keywords can introduce choices before payment. Reading
+        // them must not call getOptionalCostValues (which evaluates other faces).
+        for (KeywordInterface keyword : host.getKeywords()) {
+            switch (keyword.getKeyword()) {
+                case ASSIST, CONVOKE, IMPROVISE, DELVE, KICKER, MULTIKICKER, BUYBACK,
+                        ENTWINE, ESCALATE, SPREE, REPLICATE, BARGAIN, CASUALTY, OFFSPRING:
+                    return Optional.empty();
+                default:
+                    break;
+            }
+        }
+
+        final CardCollection sources = new CardCollection(actor.getGame().getCardsIn(ZoneType.Battlefield));
+        sources.addAll(actor.getGame().getCardsIn(ZoneType.Stack));
+        sources.addAll(actor.getGame().getCardsIn(ZoneType.Command));
+        if (!sources.contains(host)) sources.add(host);
+        final List<StaticAbility> raises = Lists.newArrayList(), reduces = Lists.newArrayList(), sets = Lists.newArrayList();
+        for (Card source : sources) {
+            for (StaticAbility st : source.getStaticAbilities()) {
+                // Moving to the stack can activate a source modifier or grant
+                // different traits. Those require execution's static evaluation.
+                if (sa.isSpell() && st.hasParam("AffectedZone") && st.getParam("AffectedZone").contains("Stack"))
+                    return Optional.empty();
+                if (sa.isSpell() && source == host && st.hasParam("EffectZone")
+                        && st.getParam("EffectZone").contains("Stack")) return Optional.empty();
+                if (!st.zonesCheck()) continue;
+                if (st.checkMode(StaticAbilityMode.OptionalCost)) return Optional.empty();
+                if (!st.checkMode(StaticAbilityMode.RaiseCost) && !st.checkMode(StaticAbilityMode.ReduceCost)
+                        && !st.checkMode(StaticAbilityMode.SetCost)) continue;
+                if (!previewSafe(st)) return Optional.empty();
+                if (!checkRequirement(sa, st)) continue;
+                if (st.checkMode(StaticAbilityMode.RaiseCost)) raises.add(st);
+                else if (st.checkMode(StaticAbilityMode.ReduceCost)) reduces.add(st);
+                else sets.add(st);
+            }
+        }
+        // Colored/hybrid reductions and minimums can make ordering a choice.
+        if (reduces.size() > 1 && reduces.stream().anyMatch(st -> st.hasParam("Color") || st.hasParam("MinMana")))
+            return Optional.empty();
+        if (sa.hasParam("RaiseCost") || sa.hasParam("ReduceCost")) return Optional.empty();
+
+        final Cost result = sa.getPayCosts().copy();
+        if (sa.isSpell() && host.isCommander() && host.isInZone(ZoneType.Command)) {
+            result.add(new Cost(ManaCost.get(actor.getCommanderCast(host) * 2), false));
+        }
+        for (StaticAbility st : raises) applyRaiseCostAbility(result, sa, st);
+        final ManaCostBeingPaid mana = new ManaCostBeingPaid(result.getCostMana().getMana());
+        int generic = 0;
+        for (StaticAbility st : reduces) generic += applyReduceCostAbility(st, sa, mana, generic);
+        mana.decreaseGenericMana(generic);
+        if (sa.isSpell()) {
+            for (String pip : sa.getPipsToReduce()) mana.decreaseShard(ManaCostShard.parseNonGeneric(pip), 1);
+        }
+        for (StaticAbility st : sets) applySetCostAbility(st, sa, mana);
+        result.getCostParts().removeIf(part -> part instanceof CostPartMana);
+        result.getCostParts().add(0, new CostPartMana(mana.toManaCost(), null));
+        return Optional.of(result);
+    }
+
+    private static final Set<String> PREVIEW_PARAMS = Set.of("Mode", "ValidCard", "ValidSpell", "Activator", "Type",
+            "EffectZone", "Description", "Cost", "Amount", "Color", "IgnoreGeneric", "MinMana", "RaiseTo",
+            "IsPresent", "PresentCompare");
+
+    private static boolean previewSafe(final StaticAbility st) {
+        if (!PREVIEW_PARAMS.containsAll(st.getMapParams().keySet())) return false;
+        if (st.hasParam("PresentCompare") && !st.getParam("PresentCompare").matches("[A-Z]{2}[0-9]+")) return false;
+        if (st.hasParam("MinMana") && !StringUtils.isNumeric(st.getParam("MinMana"))) return false;
+        if (st.hasParam("Cost")) {
+            Cost cost = new Cost(st.getParam("Cost"), false);
+            if (cost.getCostParts().stream().anyMatch(part -> !(part instanceof CostPartMana))
+                    || cost.hasManaCost() && cost.getCostMana().getAmountOfX() != 0) return false;
+        }
+        String amount = st.getParamOrDefault("Amount", "1");
+        if (StringUtils.isNumeric(amount)) return true;
+        if (st.checkMode(StaticAbilityMode.SetCost)) return false;
+        String expression = st.hasSVar(amount) ? st.getSVar(amount) : st.getHostCard().getSVar(amount);
+        // A closed public-battlefield count, evaluated by the same engine
+        // reducer as payment. Other SVar programs may depend on later choices.
+        return expression != null && expression.matches("Count\\$Valid [A-Za-z]+(?:\\.(?:YouCtrl|OppCtrl))?(?:\\$GreatestCardPower)?");
+    }
 
     public static Cost adjust(final Cost cost, final SpellAbility sa, boolean effect) {
         if (sa.isTrigger() || cost == null || effect) {

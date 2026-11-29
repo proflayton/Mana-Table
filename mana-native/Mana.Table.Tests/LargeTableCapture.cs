@@ -15,22 +15,25 @@ internal static class LargeTableCapture
 {
     internal static void Run(string profile, Point? size, string? artCache, string captureView, bool fixtureArt = false)
     {
-        if (captureView is not ("table" or "lobby" or "access" or "admission" or "admission-failed" or "target-restrictions" or "combat-totals"))
+        if (captureView is not ("table" or "lobby" or "access" or "admission" or "admission-failed" or "target-restrictions" or "combat-totals" or "cost-preview"))
             throw new ArgumentOutOfRangeException(nameof(captureView));
         Directory.CreateDirectory(profile);
         new PlayPreferences { Automatic = false, ReducedMotion = true, Sounds = false }.Save(profile);
         bool targeting = captureView == "target-restrictions";
         var state = targeting ? TargetRestrictionWireChecks.Decode(TargetRestrictionWireChecks.Wire())
+            : captureView == "cost-preview" ? ManaCostPreviewChecks.State()
             : captureView == "combat-totals" ? CombatPlayerTotalsChecks.State(3)
             : captureView == "access" ? LargeTablePlayAccessChecks.CaptureState() : LargeTableChecks.State(6, 0);
-        if (!targeting) state = LargeTableChecks.WithFarMana(LargeTableChecks.WithRemoteHandCount(state, 7));
+        if (!targeting && captureView != "cost-preview") state = LargeTableChecks.WithFarMana(LargeTableChecks.WithRemoteHandCount(state, 7));
         string fixture = Path.Combine(profile, targeting ? "target-restriction-authored-fixture.json"
+            : captureView == "cost-preview" ? "adjusted-cost-authored-fixture.json"
             : captureView == "combat-totals" ? "combat-totals-authored-fixture.json" : "six-seat-authored-fixture.json");
         File.WriteAllText(fixture, JsonSerializer.Serialize(state));
         var engine = new InteractionScenarioEngine(); engine.Present(state);
+        if (captureView == "cost-preview") engine.SourceActionRead = (_, _, key) => ManaCostPreviewChecks.Catalog(engine.State, key);
         using ICardArtSource source = fixtureArt ? new CardReadingArtFixture() : new MagicArtSource(artCache ?? profile);
         bool admission = captureView is "admission" or "admission-failed";
-        bool table = captureView is "table" or "access" or "target-restrictions" or "combat-totals";
+        bool table = captureView is "table" or "access" or "target-restrictions" or "combat-totals" or "cost-preview";
         var services = table ? TestTableServices.For(engine) : CooperativeLobbyInteractionChecks.CreateCaptureServices(
             holdAdmission: admission, failAdmission: captureView == "admission-failed");
         using var window = new TableWindow(services, profile, null, null, size,
@@ -45,10 +48,53 @@ internal static class LargeTableCapture
         }
         var cards = state.Players.SelectMany(player => player.Zones).SelectMany(zone => zone.Cards)
             .Where(card => !card.FaceDown).ToArray();
-        window.Automation = targeting ? new TargetRestrictionCapture(window.TestPort, engine, cards)
+        window.Automation = captureView == "cost-preview" ? new CostPreviewCapture(window.TestPort, engine, cards, fixtureArt)
+            : targeting ? new TargetRestrictionCapture(window.TestPort, engine, cards)
             : table ? new Capture(window.TestPort, cards, state.Players.Length,
                 captureView == "combat-totals" ? "combat-player-totals" : "six-seat-overview", fixtureArt) : new LobbyCapture(window.TestPort, captureView);
         window.Run();
+    }
+
+    private sealed class CostPreviewCapture(TableWindow.Probe view, InteractionScenarioEngine engine, Card[] required, bool fixtureArt) : ITableAutomation
+    {
+        private readonly DateTime deadline = DateTime.UtcNow.AddSeconds(90);
+        private Point pointer = new(-100, -100);
+        private int stage, mousePhase;
+        public string? ExpectedClick { get; private set; }
+        public bool ClickAccepted { get; set; }
+        public KeyboardState? ReadKeyboard() => new KeyboardState();
+        public MouseState ReadMouse()
+        {
+            bool down = mousePhase == 1;
+            if (mousePhase is 1 or 2) mousePhase++;
+            return new(pointer.X, pointer.Y, 0, down ? ButtonState.Pressed : ButtonState.Released,
+                ButtonState.Released, ButtonState.Released, ButtonState.Released, ButtonState.Released);
+        }
+        public void Frame(Texture2D surface)
+        {
+            if (stage == 3) { view.Exit(); return; }
+            if (DateTime.UtcNow >= deadline) throw new TimeoutException("Adjusted-cost capture did not complete.");
+            if (!view.Loaded || view.Frame == null) return;
+            if (stage == 0) {
+                var hit = view.Hits.LastOrDefault(hit => hit.Card?.VisualId == ManaCostPreviewChecks.Henge);
+                if (hit == null) return;
+                pointer = SmokePointer.Hit(view, hit); ExpectedClick = hit.Id; mousePhase = 1; stage = 1; return;
+            }
+            if (mousePhase == 3) {
+                if (!ClickAccepted) throw new InvalidOperationException("The Henge reader gesture was not accepted.");
+                mousePhase = 0; ExpectedClick = null; stage = 2;
+            }
+            var missing = required.Where(card => view.Art(card) == null).Select(card => card.Name).Distinct().ToArray();
+            if (stage != 2 || missing.Length > 0 || view.ManaJourney?.Symbols.SequenceEqual(["{1}", "{G}"]) != true
+                || !view.Frame.Cards.Any(card => card.Id == ManaCostPreviewChecks.Henge && card.Focused)) return;
+            string prefix = Path.Combine(view.Profile, "adjusted-cost-preview");
+            using (var output = File.Create(prefix + ".png")) surface.SaveAsPng(output, surface.Width, surface.Height);
+            view.CaptureWindow(prefix + "-window.png");
+            File.WriteAllText(prefix + ".json", JsonSerializer.Serialize(new { completeArtwork = true, realArtwork = !fixtureArt,
+                view.ManaJourney, text = view.Frame.Observe().Text, replies = engine.Replies.Count, humanReview = "pending",
+                source = "authored API cost values; production card reader and renderer; real Forge cost/payment checks run separately" }));
+            stage = 3;
+        }
     }
 
     private sealed class TargetRestrictionCapture(TableWindow.Probe view, InteractionScenarioEngine engine, Card[] required) : ITableAutomation
