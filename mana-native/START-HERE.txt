@@ -478,6 +478,13 @@ For attacks, select your creature then the defending player (or defending card).
 For blocks, select your blocker then the attacker. Repeat a pair to undo it.
 You can also drag attackers to a legal defending player or card, and blockers
 to a legal attacker. Arrows show assignments; blue highlights show legal targets.
+Each defending player's existing readout shows total attacking power and the
+number of attackers sent directly at them. Totals update as you assign, redirect
+or recall creatures, including every member of a token pile. These are current
+power totals; blocks, double strike and other effects can change damage dealt.
+A + marks an incomplete power total; ? means all of its power is unknown.
+Attacks on planeswalkers or battles keep their own target and are not added to
+their controller's player total. The player detail view includes the same total.
 Confirm your assignments using the decision panel.
 Press C or select Combat to review attackers, their defenders, and blockers.
 Your creatures lists eligible creatures. Select an assigned creature and use

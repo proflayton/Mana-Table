@@ -16,6 +16,7 @@ internal static class MatchHeaderInteractionChecks
 {
     internal static void Run(string profile, Action<bool, string> check)
     {
+        CombatPlayerTotalsChecks.Run(profile, check);
         CheckSeatHudReadouts(profile, check);
         CheckManaReadingLateLayers(profile, check);
         foreach (var size in new[] { new Point(1000, 740), new Point(1540, 980) })
@@ -102,7 +103,8 @@ internal static class MatchHeaderInteractionChecks
             var plans = view.ReadoutPlans.ToDictionary(pair => pair.Key, pair => pair.Value);
             var viewport = new Rectangle(0, 54, 1600, 724);
             check(plans.Count == count - 1 && plans.Values.All(plan => plan.HiddenStates == 0 && plan.States.Count == 2
-                    && plan.Pieces.All(viewport.Contains)) && frame.Drawing.Commands.OfType<DrawCommand.Text>().Any(text => text.Value == "1 INCOMING"),
+                    && plan.Pieces.All(viewport.Contains)) && frame.Drawing.Commands.OfType<DrawCommand.Text>()
+                        .Any(text => text.Value?.EndsWith(" power \u00b7 1 attacker", StringComparison.Ordinal) == true),
                 $"{count} seats, {size.X}px {scale:P0}: every opponent owns a complete measured upright HUD with two full counter types, land totals and incoming combat");
             check(plans.All(pair => pair.Value.Text.Single(item => item.Role == SeatReadoutTextRole.LandTotal).Text
                         .StartsWith(state.Players.Single(player => player.Id == pair.Key).Name + " · ", StringComparison.Ordinal))
@@ -221,14 +223,14 @@ internal static class MatchHeaderInteractionChecks
         var constrainedPlayer = playerLong with { States = Enumerable.Range(0, 5).Select(index =>
             new PlayerState("counter:resource-" + index, "Public resource " + index, "counter", index + 1, null, "Full state detail " + index)).ToImmutableArray() };
         SeatReadoutPlan Plan(int width = 224, bool? horizontal = null, bool counted = false) => SeatReadoutPlan.Build(constrainedPlayer, 0, 2,
-            "1 INCOMING", true, (text, size, bold) => metrics.TextWidth(text, size, bold, 1.3f),
+            "4 power \u00b7 1 attacker", true, (text, size, bold) => metrics.TextWidth(text, size, bold, 1.3f),
             (text, size, measureWidth, bold) => metrics.TextSize(text, size, measureWidth, 80, bold, 1.3f), width, horizontal, counted);
         var pinned = Plan(counted: true);
         var admitted = (SeatReadoutPlan.Place([Plan(), Plan(264), Plan(horizontal: false)], pinned, pinned.Bounds, []) as SeatReadoutPlacement.Placed)?.Plan;
         check(ReferenceEquals(admitted, pinned) && admitted!.HiddenStates == 5 && admitted.States.Single() is { More: true, Text: "+5 states" }
                 && admitted.Text.Any(item => item.Role == SeatReadoutTextRole.LandTotal)
                 && admitted.Text.Any(item => item.Role == SeatReadoutTextRole.LandState)
-                && admitted.Text.Any(item => item.Role == SeatReadoutTextRole.Incoming && item.Text == "1 INCOMING")
+                && admitted.Text.Any(item => item.Role == SeatReadoutTextRole.Incoming && item.Text == "4 power \u00b7 1 attacker")
                 && admitted.Pieces.All(pinned.Bounds.Contains),
             "A deliberately constrained HUD tries every full-font arrangement, then retains land/combat facts and the complete counted-state target in its reserved slot");
         check(SeatReadoutPlan.Place([Plan(), Plan(264), Plan(horizontal: false)], pinned, pinned.Bounds, [pinned.Bounds])
@@ -291,7 +293,7 @@ internal static class MatchHeaderInteractionChecks
                     $"Long preset-style owner {owner}, {count} seats, {size.X}px, viewer {viewer}: one full-name or stable-public-seat header owns its exact target without a mirrored ordinal, duplicate portrait name, peer overlap or viewer relabelling");
             }
             var selected = view.ReadoutPlans.Values.First(plan => plan.PlayerId == incomingOwner);
-            check(selected.Text.Any(item => item.Role == SeatReadoutTextRole.Incoming && item.Text.Contains("1 INCOMING", StringComparison.Ordinal))
+            check(selected.Text.Any(item => item.Role == SeatReadoutTextRole.Incoming && item.Text.Contains(" power \u00b7 1 attacker", StringComparison.Ordinal))
                     && selected.Text.Any(item => item.Role == SeatReadoutTextRole.LandState),
                 "Long names preserve actual incoming combat and untapped/tapped land facts in the visible admitted plan");
             var entry = selected.States.First();
@@ -343,7 +345,7 @@ internal static class MatchHeaderInteractionChecks
         Click(impossible ? "focus:1" : "player-state-more:1");
         var lands = Mana.Magic.PublicResources.Lands(state.Players[1]);
         check(frame.Drawing.Commands.OfType<DrawCommand.Text>().Any(text => text.Value == lands.Total + " lands · " + lands.Untapped + " untapped · " + lands.Tapped + " tapped")
-                && frame.Drawing.Commands.OfType<DrawCommand.Text>().Any(text => text.Value == "1 INCOMING"),
+                && frame.Drawing.Commands.OfType<DrawCommand.Text>().Any(text => text.Value?.EndsWith(" power \u00b7 1 attacker", StringComparison.Ordinal) == true),
             "The complete read-only player workspace includes actual land totals, tapped/untapped counts and incoming combat");
         foreach (var (item, index) in states.Select((item, index) => (item, index))) {
             var text = frame.Drawing.Commands.OfType<DrawCommand.Text>().Select(value => value.Value).ToArray();

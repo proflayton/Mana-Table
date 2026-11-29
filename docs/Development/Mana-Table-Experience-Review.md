@@ -1,5 +1,38 @@
 # Review the Mana Table experience
 
+## Running totals while assigning attackers: source candidate
+
+**Player report: issues; replacement human review pending.** Adding a token army
+to several opponents makes it difficult to track how much strength is assigned
+to each player. The existing readout only counts incoming creatures.
+
+[Legends of Runeterra's official Oracle's Eye guide](https://support.riotgames.com/en-us/legends-of-runeterra/gameplay/oracle-s-eye)
+demonstrates inspecting the consequences of a staged attack before committing,
+using an orb between the two Nexuses. Mana Table adapts that pre-commit reading
+journey to the existing per-defender readouts and select/drag attack gestures.
+The opponent caption now reads, for example, `180 power · 60 attackers`.
+Adding, redirecting or recalling a creature updates that defender's caption from
+the next authoritative snapshot; the existing confirmation still commits combat.
+This multiplayer caption placement is our adaptation. The reference's two-Nexus
+prediction does not establish either a multiplayer layout or an exact MTG damage
+forecast, and no new eye/preview control is added.
+
+Totals use every actual public attacking occurrence, including all members of a
+token pile. They sum nonnegative current power, count double-strike power once,
+and mark incomplete/unknown totals. A planeswalker or battle keeps its own
+defender relationship and contributes no power to its controller's direct player
+total. Blocks, damage assignment, replacement/prevention and final damage remain
+Forge's decisions. The label deliberately says power. Its larger measured type
+and opaque backing keep same-colored attack arrows from hiding its digits.
+Existing portrait reading
+opens the same number in the complete player workspace if its table HUD cannot
+fit. There is no retained local assignment ledger and reading sends no command.
+
+Review one and several defenders, large token groups with changed power,
+redirect/recall, a defending permanent, focus/Home, enlarged text and combat
+departure at 1000x740 and 1540x980. Automation and agent visual inspection do not
+establish human acceptance of the exact candidate.
+
 ## Readable Explore and repeated triggers: source candidate
 
 **Player feedback: issues; revised candidate pending human review.** The reported

@@ -2648,6 +2648,17 @@ final measured pieces stay inside their own portrait region. Owner readouts
 reserve a stable source pocket before external playable-card placement, avoiding
 a cycle between those layouts.
 
+Combat's existing incoming caption includes a per-player attack-strength total.
+`CombatGuide.PlayerAttackTotals` sums the nonnegative current public power of
+each actual attacking occurrence directed at a player. Token cohorts remain a
+presentation grouping; the representative face never substitutes for members.
+Unknown power keeps the total partial, and a missing defender or a card defender
+cannot be reassigned to a player's total. The caption is measured in the same
+seat readout plan as owner/resources and appears in its existing player reader.
+It is not a damage forecast or allocation: Forge still owns blocks, damage
+amounts, replacement/prevention and every committing choice. A fresh snapshot
+recomputes the total; no local attack ledger or additional command is introduced.
+
 The source prototype after 0.2.326 gives command cards and the library,
 graveyard and exile piles one `SeatZoneLayout` in the existing personal area of
 each opponent mat. The local seat uses one near-left row alongside its mat,

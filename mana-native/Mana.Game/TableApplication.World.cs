@@ -249,8 +249,9 @@ internal sealed partial class TableApplication
             canvas.CenterText(actionName, new(nameplate.X + markerWidth, nameplate.Y, nameplate.Width - markerWidth, nameplate.Height),
                 nameplate.Contains(pointer) ? Blue : Ink, .6f, true);
         }
-        int incoming = match.Combat?.Attackers.Count(a => a.HasDefender && a.DefendingPlayerId == player.Id) ?? 0;
-        string status = player.Eliminated ? TimedOut(player.Id) ? "TIMED OUT" : "ELIMINATED" : incoming > 0 ? incoming + (own ? " ATTACKING YOU" : " INCOMING")
+        var attackTotal = CombatGuide.PlayerAttackTotals(match).FirstOrDefault(total => total.PlayerId == player.Id);
+        int incoming = attackTotal?.Attackers ?? 0;
+        string status = player.Eliminated ? TimedOut(player.Id) ? "TIMED OUT" : "ELIMINATED" : incoming > 0 ? attackTotal!.Caption
             : active && !own && match.Turn > 0 ? turnProgress?.PhaseLabel ?? match.Phase : active ? "ACTIVE TURN" : "";
         if (!own && index != 1 && hasCounters) status += (status.Length > 0 ? " · " : "") + player.Zone("Hand").Count + " in hand";
         string? auxiliaryCaption = null;
