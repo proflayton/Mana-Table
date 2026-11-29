@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace Mana.AI;
 
 public sealed record CasualCommanderOptions(bool AttachmentEvaluation = true, bool LibraryAcquisitionEvaluation = false,
-    bool UncertainLifeRiskEvaluation = false);
+    bool UncertainLifeRiskEvaluation = false, bool TargetedModeEvaluation = false);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record AiExperimentVariant(string FactoryId, bool AttachmentEvaluation = true);
@@ -16,6 +16,7 @@ public static class AiExperimentPolicyRegistry
     public const string CasualCommanderFactoryId = "casual-commander.v6";
     public const string LibraryAcquisitionFactoryId = "casual-commander.v7.library-acquisition.v1";
     public const string UncertainLifeRiskFactoryId = "casual-commander.v6.uncertain-life-risk.v1";
+    public const string TargetedModeFactoryId = "casual-commander.v6.targeted-mode-guard.v1";
 
     public static IAiPolicy Create(AiExperimentVariant variant)
     {
@@ -25,7 +26,7 @@ public static class AiExperimentPolicyRegistry
         if (variant.FactoryId != CasualCommanderFactoryId && !variant.AttachmentEvaluation)
             throw new ArgumentException("An experimental candidate requires full attachment evaluation.", nameof(variant));
         return new CasualCommanderPolicy(new(variant.AttachmentEvaluation, variant.FactoryId == LibraryAcquisitionFactoryId,
-            variant.FactoryId == UncertainLifeRiskFactoryId));
+            variant.FactoryId == UncertainLifeRiskFactoryId, variant.FactoryId == TargetedModeFactoryId));
     }
 
     public static AiExperimentVariant Parse(JsonElement value)
@@ -52,5 +53,5 @@ public static class AiExperimentPolicyRegistry
     }
 
     private static bool Supported(string? factory) => factory is CasualCommanderFactoryId
-        or LibraryAcquisitionFactoryId or UncertainLifeRiskFactoryId;
+        or LibraryAcquisitionFactoryId or UncertainLifeRiskFactoryId or TargetedModeFactoryId;
 }

@@ -10,9 +10,14 @@ internal static class AiExperimentVariantRegression
         await AiUncertainLifeRiskRegression.RunAsync(check);
         var full = new AiExperimentVariant("casual-commander.v6");
         var ablated = full with { AttachmentEvaluation = false };
-        check(AiExperimentPolicyRegistry.Create(full).Descriptor.Id == new CasualCommanderPolicy().Descriptor.Id
+        check(AiExperimentPolicyRegistry.Create(full) is CasualCommanderPolicy { Options.TargetedModeEvaluation: false }
+                && AiExperimentPolicyRegistry.Create(full).Descriptor.Id == AiExperimentPolicyRegistry.CasualCommanderFactoryId
                 && AiExperimentPolicyRegistry.Create(ablated).Descriptor.Id == "casual-commander.v6.attachment-ablation.v1",
-            "The closed experiment registry preserves default v6 and names the attachment ablation distinctly");
+            "The closed experiment registry preserves frozen v6 and names the attachment ablation distinctly");
+        var guarded = AiExperimentPolicyRegistry.Create(new(AiExperimentPolicyRegistry.TargetedModeFactoryId));
+        check(guarded is CasualCommanderPolicy { Options.TargetedModeEvaluation: true, Options.AttachmentEvaluation: true }
+                && guarded.Descriptor.Id == new CasualCommanderPolicy().Descriptor.Id,
+            "The shipping targeted-mode guard has a distinct registered factory while frozen v6 retains its original decisions");
         check(!ReferenceEquals(AiExperimentPolicyRegistry.Create(full), AiExperimentPolicyRegistry.Create(full)),
             "Every experiment factory request creates an independent policy instance");
         var acquisition = new AiExperimentVariant(AiExperimentPolicyRegistry.LibraryAcquisitionFactoryId);

@@ -7,6 +7,41 @@ reports; confirmation statistics and human review remain separate. See the
 [runnable examples](../../mana-native/experiments/README.md).
 Current release qualification is not a policy-strength benchmark.
 
+## Targeted modal exploration correction
+
+The default source candidate uses `casual-commander.v6.targeted-mode-guard.v1`.
+The experiment registry retains original v6, its attachment ablation and the
+existing experimental policies with this guard disabled; paired comparisons
+therefore keep an explicit unchanged control.
+
+A player reported Gitrog destroying its own Spelunking with Origin of
+Metalbending. A four-seat real-rules setup with Spelunking, three Forests and no
+creature reproduced the policy decisions from actual owned provider frames:
+eight seeds proposed an Origin cast, and all eight selected Spelunking at the
+resulting required target prompt. With a creature present, the baseline instead
+chose the counter mode in all eight mode replays. These are separate decision
+replays, not a recorded natural game or an end-to-end AI-host continuation.
+A subsequent controlled seed-zero rules continuation used the real native
+decoder and command encoder for each fresh Forge input. Original v6 submitted
+four accepted commands, spent two mana and put Spelunking into its graveyard;
+the candidate submitted one priority pass, retained Spelunking and tapped no
+Forests. This short driver used empty decision history at each step; it does
+not exercise the shipping AI host's retained plans or establish full-game quality.
+
+Origin's counter-mode follow-up is unmodeled. That makes its aggregate modal
+graph incomplete even when that mode has no available recipient. The generic
+cast exploration fallback then assigns a positive score without assessing the
+target trade in the usable destroy mode. The modal root itself has no target,
+so the earlier guard for directly targeted unknown effects misses it.
+
+The candidate declines this exploration when an unassessed operation graph
+contains both mode choices and targets. It retains mandatory-choice handling
+and fully assessed favorable modal casts. The corrected policy passes on the
+actual no-creature priority frames in all eight replay seeds. This is a
+conservative boundary: useful but unmodeled targeted modal spells also wait.
+Modeling their individual usable modes is further work. This correction does
+not establish general strategy strength, natural-game quality or faster play.
+
 The release evaluation has fourteen controlled engine goldens, followed by four
 required natural games. Its typed-return vigilance case verifies current-policy
 attack staging, three real blocks, attributed combat damage and an elimination
@@ -22,7 +57,7 @@ library. The provider binds optional facts to the actual current zone-change
 choice; current keyless option faces and indices remain the entire authority.
 Supported direct and remembered-bundle shapes are described in the
 [frozen experiment plan](Mana-Table-AI-Library-Acquisition-Experiment.md).
-Default v6 stays available as the frozen baseline. Replay grades and actual
+Original v6 stays available as the frozen baseline. Replay grades and actual
 rules continuations measure this component separately from Commander strength.
 
 A separate [punisher-choice design](Mana-Table-AI-Punisher-Choice-Design.md)

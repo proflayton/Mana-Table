@@ -891,12 +891,29 @@ internal static class AiPolicyRegression
         var semantics = Semantic("removal", ActionEffectKind.Destroy) with { OperationGraph = removal };
         check((await Evaluate(Frame(state, Domain(state, ("hand-spell", route, semantics))))).Command is PassPriority,
             "A complete removal graph whose only legal victim is an owned permanent is declined instead of receiving a flat positive removal score");
+        var modal = Graph(Known(0, ActionEffectKind.Choose, actor) with {
+                MinChoices = 1, MaxChoices = 1, Links = [new(1, OperationLinkKind.Choice), new(2, OperationLinkKind.Choice)] },
+            Known(1, ActionEffectKind.Destroy, targeted with { TargetOperationId = 1 }) with { Targets = ownDomain },
+            Known(2, ActionEffectKind.AddCounters, targeted with { TargetOperationId = 2 }, 1) with {
+                CounterType = "P1P1", Targets = ownDomain with { Candidates = [] }, Links = [new(3, OperationLinkKind.Sequence)] },
+            new(3, ActionEffectKind.Unknown)) with { Knowledge = SemanticKnowledge.Unknown };
+        var modalOffer = Semantic("modal", ActionEffectKind.Choose) with { OperationGraph = modal, Targeted = false };
+        var modalState = Battlefield(state, 0, [Card("own-creature") with { Type = "Enchantment", Power = null, Toughness = null }]);
+        for (int seed = 0; seed < 8; seed++)
+            check((await Evaluate(Frame(modalState, Domain(modalState, ("hand-spell", route with { Id = "modal" }, modalOffer))), seed)).Command is PassPriority,
+                "Seed " + seed + ": an unmodeled targeted modal spell cannot use exploration to start destroying an owned permanent when its other mode has no recipient");
         var enemy = Card("enemy", 8, 8);
         state = Battlefield(state, 1, [enemy]);
         var viable = removal with { Operations = [removal.Operations[0] with { Targets = ownDomain with {
             Candidates = [CardEntity("own-creature", 0), CardEntity("enemy", 1)] } }] };
         check((await Evaluate(Frame(state, Domain(state, ("hand-spell", route, semantics with { OperationGraph = viable }))))).Command is UseOfferedAction { ActionId: "removal" },
             "The same removal becomes worthwhile when its graph exposes an actual opposing victim");
+        var knownModal = modal with { Knowledge = SemanticKnowledge.Known, Operations = [
+            modal.Operations[0] with { Links = [new(1, OperationLinkKind.Choice)] },
+            modal.Operations[1] with { Targets = viable.Operations[0].Targets }] };
+        check((await Evaluate(Frame(state, Domain(state, ("hand-spell", route with { Id = "modal" }, modalOffer with { OperationGraph = knownModal }))))).Command
+                is UseOfferedAction { ActionId: "modal" },
+            "A fully assessed targeted modal spell with a favorable opposing recipient remains worth casting");
 
         var players = Enumerable.Range(0, 4).Select(PlayerEntity).ToImmutableArray();
         var drawLoss = Graph(Known(0, ActionEffectKind.Draw, targeted, 2) with {
