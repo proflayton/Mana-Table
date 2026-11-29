@@ -1,5 +1,22 @@
 # Testing Mana Table
 
+## AI mana tapping with rolling history
+
+`Mana.Client.Tests --ai-mana-cadence-checks` runs the ordinary host and shipping
+policy against scoped payment receipts and a controlled clock. The rolling-feed
+case failed before the fix: evicting old receipts restarted a 2.4-second beat
+between otherwise certified mana tap costs. It now keeps the original beat
+through successive source activations, payment and a required number choice,
+then starts a new announcement for the actual cast. Retired historical execution
+metadata is covered too. Controls retain pauses for real effects, missing
+overlap, changed event references and changed current queued sources.
+
+These checks also run in the default client CI inventory. This is controlled
+host/policy timing evidence, not a live-network end-to-end speed measurement.
+The player's recorded seven-tap Butcher of Malakir payment spanned 14.907 seconds
+between first and last tap, with approximately 2.5-second delivery gaps. Journal
+delivery times establish that observed wait, not individual engine CPU timings.
+
 ## Running attack totals
 
 `CombatPlayerTotalsChecks` runs in the native `match-header` presentation group

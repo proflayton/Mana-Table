@@ -1,5 +1,21 @@
 # Mana Table architecture
 
+## AI payment cadence and retained history: source candidate
+
+The host's public announcement timer compares newly reported activity, rather
+than mistaking a bounded feed's expired prefix for another play. An unchanged
+retained suffix plus certified mana tap-cost events preserves the original beat.
+Historical execution references can retire with that prefix; current queue
+membership, retained identity changes and actual new effects still retain their
+ordinary announcement guards. Captured resolution cohorts continue to use the
+full progress comparison, so this does not extend consent or reuse an input.
+
+The initial announcement remains 2.4 seconds. Every source, payment and required
+choice still comes from a fresh owned observation. Missing overlap, rewritten
+history, unclassified mana effects and changed queued sources retain the pause.
+This affects scheduling only; no rules command, priority permission or visual
+control changes.
+
 Mana Table's sole client is MonoGame (`mana-native`), backed by the Java adapter
 (`forge-api`). Forge remains the installed rules engine. Switching a seat between local and remote must not change game logic,
 decisions, visibility, or presentation.

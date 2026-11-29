@@ -45,6 +45,11 @@ if (args.Contains("--ai-host-loop-checks")) {
     Console.WriteLine($"Passed {checks} AI host loop checks.");
     return 0;
 }
+if (args.Contains("--ai-mana-cadence-checks")) {
+    await AiRepeatedCadenceRegression.RunAsync(Check);
+    Console.WriteLine($"Passed {checks} AI cadence checks.");
+    return 0;
+}
 if (args.Contains("--app-update-checks")) {
     await AppUpdateSessionRegression.RunAsync(Check);
     Console.WriteLine($"Passed {checks} retained update ownership checks.");

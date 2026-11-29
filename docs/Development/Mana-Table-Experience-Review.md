@@ -1,5 +1,22 @@
 # Review the Mana Table experience
 
+## Keep a payment moving as history rolls: source candidate
+
+**Player report: AI mana tapping too slow; human review of the fix pending.**
+The recorded Butcher of Malakir payment used seven sources with about 2.5 seconds
+between them and 14.907 seconds from first to last tap. The existing journey is
+unchanged: one announced play, its actual sources tapping and pool/cost updating,
+then the spell reaching the stack. The casting/auto-tapping references in the
+AI mana cadence review below remain the precedent; they do not prescribe the
+host's timer duration. No new gesture or control is added.
+
+A bounded activity window expiring old receipts is bookkeeping, not another
+action to announce. The regression reproduces that expiration through the
+ordinary host and shipping policy, preserving fresh authority for every tap and
+choice. Real responses and side effects retain their normal pacing. Agent checks
+do not establish the new end-to-end time in the player's multiplayer game or
+human acceptance of its cadence.
+
 ## Running totals while assigning attackers: source candidate
 
 **Player report: issues; replacement human review pending.** Adding a token army
