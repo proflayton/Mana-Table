@@ -193,6 +193,23 @@ cannot authorize bot shortcuts. A bot may propose a real response; optimize its
 observation, evaluation and announcement timing without replacing it with an
 always-pass controller.
 
+### Elapsed gameplay pacing
+
+Server-owned passing does not establish a low elapsed turn time. The AI host's
+normal reading beat must not restart for each uncaused turn announcement,
+pregame mulligan count or anonymous ordinary draw-step event. The typed cadence
+projection recognizes only that narrow progress with an empty queue, unchanged
+existing executions, contiguous retained event history and no new public play
+or restoration. Missing metadata and unrelated effects retain conservative
+timing. Routine progress never cuts an already running meaningful-play beat.
+
+This classification changes the reading clock only. Every scope change still
+retires the existing response cohort; fresh seat observations, consent,
+availability preparation and observer credit remain required as before. The
+native priority cue and human reading/announcement gates are unchanged. Use the
+[elapsed game-time profile](Mana-Table-Testing.md#elapsed-game-time-profile) to
+measure turns separately from opening setup and individual exchange latency.
+
 ## Required qualification before release
 
 Use the existing quiet, finite, connection and native lifecycle tests. Verify

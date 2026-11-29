@@ -1,5 +1,35 @@
 # Review the Mana Table experience
 
+## Measure elapsed time through quiet turns: source candidate
+
+**Player report: issues; mixed-table human review pending.** The player still
+sees priority moving around the table and waits through routine progress. A
+server-owned pass and fewer client commands do not establish a fast turn.
+Wizards' [Smart Priority explanation](https://magic.wizards.com/en/news/mtg-arena/announcements-october-27-2025#a-quick-guide-to-smart-priority-for-powered-cube)
+describes Arena advancing through ordinary upkeep/end-step windows, with stops,
+Full Control and card-specific exceptions for responses. That is the reference
+journey; it does not specify our timer durations or multiplayer presentation.
+
+The adaptation here adds no control: keep the existing AI play journey moving
+through routine phase changes. The shipping AI host was starting new 2.4-second
+reading beats for turn announcements, pregame mulligan counts and ordinary
+draw-step history. Narrowly identified, anonymous, uncaused progress now keeps
+the existing clock. A real play, effect, queued occurrence or uncertain history
+still gets its ordinary announcement. Existing response authority and finite
+cohort guards remain separate from this timing classification.
+
+With four real automated seats, each using 99 Plains and Child of Alara, the
+first four turns took 28.0 seconds before and 11.2 seconds after this change
+with the final reusable harness, excluding opening-hand setup. Both made four
+land plays, with the real-play 2.4-second beat retained. Disabling all host pacing
+for diagnosis took 1.37 seconds; that diagnostic is not a proposed shipping
+default. See the [repeatable profile](Mana-Table-Testing.md#elapsed-game-time-profile).
+
+This controlled workload does not measure a human TCP table or establish that
+all slow edges are fixed. Native announcement/read gates and the moving priority
+cue are unchanged. Agent timing and regression checks do not supply human
+approval of the resulting cadence.
+
 ## Keep a payment moving as history rolls: source candidate
 
 **Player report: AI mana tapping too slow; human review of the fix pending.**
@@ -1699,6 +1729,10 @@ this finding does not establish the cause of the secondhand target-selection rep
    Routine passing is a mode, not a repeating announcement. Keep timing controls
    steady through requests and observations; reserve new attention surfaces for
    real responses, required choices and failures.
+   Measure elapsed play time through complete turns and action sequences, not
+   just command counts or individual RPC latency. Routine turn/phase bookkeeping
+   must not restart a reading pause. Keep real responses readable and profile
+   host pacing, engine work, transport and native presentation separately.
    A viewpoint change moves across the same table. Keep seating and occurrences
    continuous while a presentation camera pans and zooms; inspecting a player
    must not rebuild the battlefield or reset every card's motion.

@@ -9,6 +9,7 @@ internal static class AiRepeatedCadenceRegression
 {
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        AiGameTimeRegression.Run(check);
         await MixedTable(check);
         await Boundaries(check);
         await AgedPublicParent(check);

@@ -15,6 +15,7 @@ public sealed record AiCadenceEvent(long Id, string ExecutionId)
     // Announcement classification only. The exact event remains in every
     // cohort/ancestry guard, including a mana ability with other consequences.
     internal bool ManaTapCost { get; init; }
+    internal bool RoutineProgress { get; init; }
 }
 public sealed record AiResolutionProgress(string PhaseKey, long ActionVersion, long ChoiceVersion,
     ImmutableArray<AiCadenceMember> Queue, ImmutableArray<AiCadenceExecution> Executions,
@@ -37,6 +38,8 @@ public sealed record AiResolutionProgress(string PhaseKey, long ActionVersion, l
             .Select(group => group.Single()).Where(item => item is { Kind: ExecutionKind.Mana, Step: ExecutionStep.Complete,
                 Outcome: ExecutionOutcome.Resolved, ActorId: not null, SourceId: { Length: > 0 } })
             .ToDictionary(item => item.Id, StringComparer.Ordinal);
+        var draws = state.Activity.Where(item => Uncaused(item) && item.Kind == "draw" && item.PhaseKey == "DRAW")
+            .Select(item => (item.Turn, item.PlayerId)).ToHashSet();
         return new(state.PhaseKey, state.StackActionVersion.Value, state.ResolutionChoiceVersion.Value,
             state.Stack.Select(item => new AiCadenceMember(item.Id, item.ExecutionId, item.Kind, item.ControllerId, item.Repetition,
                 item.Targets.Select(target => new AiCadenceTarget(target.Kind, target.Id, target.PlayerId)).ToImmutableArray())).ToImmutableArray(),
@@ -44,9 +47,16 @@ public sealed record AiResolutionProgress(string PhaseKey, long ActionVersion, l
                 ManaTapCost = item is { Kind: "tapped", ExecutionStep: ExecutionStep.Cost,
                     Change: { Kind: "state", Property: "tapped", Before: 0, After: 1 } }
                     && mana.TryGetValue(item.ExecutionId, out var execution)
-                    && item.PlayerId == execution.ActorId && item.CardId == execution.SourceId
+                    && item.PlayerId == execution.ActorId && item.CardId == execution.SourceId,
+                RoutineProgress = Uncaused(item) && (item.Kind == "turn"
+                    || item.Kind == "mulligan" && item.Turn == 0 && item.PhaseKey == "PREGAME"
+                    || item.PhaseKey == "DRAW" && draws.Contains((item.Turn, item.PlayerId)) && item.Kind is "draw" or "moved")
             }).ToImmutableArray());
     }
+
+    private static bool Uncaused(ActivityEntry item) => item.PlayerId != null && item.ExecutionId.Length == 0
+        && item.ExecutionStep == null && string.IsNullOrEmpty(item.StackId) && item.Cause == null && item.Impact == null
+        && item.Change == null && string.IsNullOrEmpty(item.CardId) && string.IsNullOrEmpty(item.CardName);
 }
 
 // One bounded, immutable original queue with monotonic completion bookkeeping.
@@ -180,7 +190,19 @@ internal sealed class AiResolutionCadence
         return prior.Keys.Any(id => before.Queue.Any(item => item.ExecutionId == id) || after.Queue.Any(item => item.ExecutionId == id));
     }
 
-    private static bool NewAnnouncementEvent(AiResolutionProgress before, AiResolutionProgress after, HashSet<string> manaCosts)
+    internal static bool RoutineProgressOnly(AiResolutionProgress? before, AiResolutionProgress? after)
+    {
+        if (!Valid(before) || !Valid(after) || !before!.Queue.IsEmpty || !after!.Queue.IsEmpty) return false;
+        var prior = before.Executions.ToDictionary(item => item.Id, StringComparer.Ordinal);
+        foreach (var execution in after.Executions)
+            if (!prior.Remove(execution.Id, out var previous) || previous != execution) return false;
+        if (prior.Values.Any(item => item.Step != ExecutionStep.Complete || item.Outcome == null)) return false;
+        long last = before.Events.Select(item => item.Id).DefaultIfEmpty(0).Max();
+        return after.Events.Any(item => item.Id > last)
+            && !NewAnnouncementEvent(before, after, [], routine: true);
+    }
+
+    private static bool NewAnnouncementEvent(AiResolutionProgress before, AiResolutionProgress after, HashSet<string> manaCosts, bool routine = false)
     {
         long last = before.Events.Select(item => item.Id).DefaultIfEmpty(0).Max();
         var retained = after.Events.Where(item => item.Id <= last).ToArray();
@@ -191,7 +213,8 @@ internal sealed class AiResolutionCadence
                 .Select(item => (item.Id, item.ExecutionId)).SequenceEqual(retained.Select(item => (item.Id, item.ExecutionId)))) return true;
         long expected = last;
         foreach (var item in after.Events.Where(item => item.Id > last)) {
-            if (expected == long.MaxValue || item.Id != expected + 1 || !manaCosts.Contains(item.ExecutionId)) return true;
+            if (expected == long.MaxValue || item.Id != expected + 1
+                || !(routine && item.RoutineProgress) && !manaCosts.Contains(item.ExecutionId)) return true;
             expected = item.Id;
         }
         return false;
