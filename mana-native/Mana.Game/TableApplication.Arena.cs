@@ -42,7 +42,7 @@ internal sealed partial class TableApplication
         DrawStackInspections(); DrawTableChoices();
         DrawChangeHighlights();
         if (!BattlefieldFocused) DrawEffectTransitions();
-        DrawHand(); DrawPlayAccess(); DrawPublicCollectionReturns(); DrawCardEffects(); DrawDepartures();
+        DrawHand(); DrawPlayAccess(); DrawPublicCollectionReturns(); DrawCardEffects(); DrawDepartures(); DrawMilledCards();
         if (!BattlefieldFocused && !CardCollectionOpen) DrawLiftedCards();
         // Your seat stays in front of the fan and readable during card travel.
         if (state.Viewer is { } local) DrawHero(local, SeatHero(local.Id), true, 3);

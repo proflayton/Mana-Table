@@ -465,6 +465,9 @@ Engine-authorized hand-placement actions also appear beside playable hand cards;
 use the offered action and any required source choice shown by the game.
 Cards deal from their library piles. Opponents draw anonymous card backs into
 their hands; visible spells rise into the center while you decide how to respond.
+Source-only until released: milled cards travel face up from their owner's
+library to their graveyard. Large mills use one short stream; reduced motion
+emphasizes the destination without travel. Open the graveyard to review the cards.
 Turn callouts and life-counter impacts mark changes without blocking controls.
 When the host supplies actual damage results, a brief red damage amount appears
 beside the affected card or player. Signed life changes are separate. Counter

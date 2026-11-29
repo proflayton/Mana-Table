@@ -1,5 +1,25 @@
 # Testing Mana Table
 
+## Mill card travel
+
+`MillPresentationChecks` runs its public-event checks in `--smoke-presentation`
+and its four/six-seat production composition checks in the ordinary
+`--smoke-headless-presentation` lane. The `milling` group runs both together:
+
+```powershell
+dotnet <built-tests>/Mana.Table.Tests.dll --smoke-headless-presentation --presentation-group milling --profile <fresh-profile>
+dotnet <built-tests>/Mana.Table.Tests.dll --capture-mill-animation --size 1000x740 --art-cache <isolated-art-profile> --profile <fresh-capture-profile>
+```
+
+Repeat the capture at `1540x980`; add `--reduced-motion` for stationary destination
+emphasis. The artwork source caches under `<isolated-art-profile>/art`. Review
+the before, travel and settled PNGs and their matching JSON (including missing
+artwork, actual elapsed time and painted card/pile poses). Captures use enlarged
+text and a hidden, disabled GPU window with synthetic devices; the window PNG
+records its real viewport. The fixture authors typed public results and does not
+simulate mill rules or establish human acceptance. A hundred-card journal case
+checks the bounded launch span while retaining each public card identity.
+
 ## Running attack totals
 
 `CombatPlayerTotalsChecks` runs in the native `match-header` presentation group

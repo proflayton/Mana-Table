@@ -1,5 +1,46 @@
 # Review the Mana Table experience
 
+## Milling follows the cards: source candidate
+
+**Player report: missing movement; replacement human review pending.** The player
+asked to see the cards being milled into the graveyard. Their earlier Icetill
+Explorer/Elven Chorus report also made the library-to-graveyard relationship
+important: a public card's settled zone must be distinguishable from its former
+library-top location.
+
+Reference arrangement: the [Arena graveyard capture](https://steamuserimages-a.akamaihd.net/ugc/2425840210370129478/12B05629F57967FB80B3196BFE0466638CD409BE/)
+already used in the public-pile review shows actual overlapping card faces in a
+named player's graveyard. This still establishes the physical collection and
+readable identity, not mill-animation timing. Arena's [2024.39 developer notes](https://mtgarena-support.wizards.com/hc/en-us/articles/28955866497940-Patch-Notes-2024-39-00)
+also describe bundling a large sacrifice-for-mana animation so it plays faster.
+That is a different action; the inferred adaptation here is to preserve actual
+cards while bounding a large result's visual stream. The arc, reveal size and
+stagger below are Mana Table's candidate, not a claim of copying Arena's mill.
+
+Journey: resolving an existing effect is the gesture; its committed typed
+Library → Graveyard results are the authority. Each currently public destination
+card rises from that owner's prepared library pile, travels face up and settles
+on the same owner's graveyard. An opponent milling another player never borrows
+the effect controller's pile. Existing graveyard inspection retains the actual
+cards after the brief travel. No new control or engine instruction is added.
+
+Small bursts stagger at 180 ms per card. Larger bursts compress that launch span
+to at most 900 ms; each flight takes 900 ms and fades at its destination. This is
+local result presentation, with no extra engine/policy/response delay. Reduced
+motion shows a stationary destination emphasis. A replacement to exile does not
+pretend the card went to the graveyard. A card leaving/concealing its graveyard
+occurrence immediately loses its portrait; scopes, restoration and reconnects
+clear/rebase the same presentation owner. Historical card names never supply a
+hidden library face. The bounded retained feed cannot reconstruct omitted moves.
+
+`MillPresentationChecks` covers event consumption, owner mapping, repeated polls,
+MDFCs, anonymous results, exile replacement, whole-library scale and visibility
+revocation. Its production composition journey exercises four and six seats,
+normal/reduced motion and enlarged text without submitting commands.
+`--capture-mill-animation` captures authored result keyframes through actual card
+artwork and the GPU at the maintained small and large viewports. Those captures
+and agent inspection remain separate from human acceptance and real mill rules.
+
 ## Running totals while assigning attackers: source candidate
 
 **Player report: issues; replacement human review pending.** Adding a token army
