@@ -70,7 +70,7 @@ internal static partial class HeadlessPresentationSmoke
         run.Present(after); run.Settle("defender-left");
         check(beforeArrows == 2 && run.Frame.Drawing.Commands.OfType<DrawCommand.Arrow>().Count() == 1
             && run.Frame.Cards.Any(card => card.Id == "attacker") && run.Frame.Cards.Any(card => card.Id == "blocker")
-            && !Text(run.Frame).Any(value => value.Contains("ATTACKING YOU")),
+            && !Text(run.Frame).Any(value => value.Contains(" power \u00b7 ", StringComparison.Ordinal)),
             "A defending permanent leaving removes its attack destination without redirecting to its controller or removing the surviving block connection");
         run.Input(new Point(20, 60), keys: new KeyboardState(Keys.C));
         run.Input(new Point(20, 60)); run.Settle("review-departed-defender");

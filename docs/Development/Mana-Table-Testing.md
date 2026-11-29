@@ -1,5 +1,30 @@
 # Testing Mana Table
 
+## Running attack totals
+
+`CombatPlayerTotalsChecks` runs in the native `match-header` presentation group
+and full presentation suite. Its hundred-token fixture splits attacks across
+two players, then redirects one token, recalls a defender's entire group and
+changes a remaining token's power. At 1000x740 and 1540x980 with 100/130% text,
+the actual measured defender captions must update, remain painted and disappear
+with combat, without submitting a game command. Existing owner/HUD focus and
+overflow-reader checks retain their geometry and interaction guards.
+
+Aggregate controls cover distinct physical token occurrences, unknown power,
+negative power, sums beyond an integer, departed defenders and attacks on
+planeswalkers/battles. They measure attack strength, not post-block damage.
+For authored actual-art review captures, run `--capture-large-table
+--capture-view combat-totals --size 1000x740 --art-cache <isolated-cache>
+--profile <fresh-profile>` and repeat at 1540x980. The capture uses one hundred
+3/3 Saprolings and retains artwork completeness in `combat-player-totals.json`.
+Generated profiles, images and private evidence remain outside the repository.
+The existing graphics-backed allocation smoke also captures this combat at its
+current window size, under `combat-player-totals`, so both CI UI sizes retain the
+review images. That lane uses controlled `CardReadingArtFixture` artwork and
+marks it explicitly; it needs no remote card downloads. The manual captures
+above use actual printing art. `--fixture-art` selects the same offline capture
+for a local check. Neither artwork mode supplies a rules or human approval claim.
+
 ## Match liveness and bounded recovery
 
 **Source candidate:** `Mana.Client.Tests --gameplay-lifecycle-checks` injects the
