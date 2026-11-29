@@ -232,7 +232,11 @@ internal static partial class AiReleaseGoldens
                         positive = state.ActivePlayerId == 0 && state.PhaseKey == "MAIN1" && upkeepPayment != null
                             && actor.Zone("Battlefield").Cards.Any(card => CardViews.Identity(card) == gitrog)
                             && actor.Zone("Graveyard").Cards.Any(card => CardViews.Identity(card) == upkeepPayment.SelectedCardId)
-                            && actor.Zone("Hand").Count == upkeepPayment.HandCount + 2;
+                            // The host can perform a land play before the outer
+                            // spectator poll. Its first owned main-phase answer
+                            // retains the pre-command hand, including both draws.
+                            && receipts.Any(item => item.ActivePlayerId == 0 && item.Phase == "MAIN1"
+                                && item.Turn == upkeepPayment.Turn && item.HandCount == upkeepPayment.HandCount + 2);
                         detail = "The ordinary policy paid the real upkeep with a legal land, retained Gitrog, and resolved its draw plus the normal draw step before its first main-phase action.";
                         break;
                     case "gitrog-no-land":
