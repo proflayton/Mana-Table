@@ -159,6 +159,12 @@ internal sealed partial class TableApplication : IDisposable
         if (match == null && deckEditor) { DeckText(character); return; }
         if (match == null) { SetupText(character); return; }
         if (!textFocus) return;
+        if (!decisions.Filtering && decisions.NumericInput is { } number) {
+            if (busy) return;
+            if (character == '\b') number.Backspace();
+            else if (!char.IsControl(character)) number.Insert(character.ToString());
+            decisions.UpdateAllocationInput(); return;
+        }
         string value = decisions.Filtering ? decisions.Filter : decisions.Input;
         if (character == '\b') { if (value.Length > 0) value = value[..^1]; }
         else if (!char.IsControl(character) && value.Length < 500) value += character;

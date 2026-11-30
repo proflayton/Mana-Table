@@ -56,7 +56,7 @@ internal abstract record MatchIntent : UiIntent
     internal sealed record AdjustNumber(int Delta) : MatchIntent;
     internal sealed record ConfirmValue : MatchIntent;
     internal sealed record OpenAllocationSource : MatchIntent;
-    internal sealed record OpenAllocationRecipient(int Index, bool Edit = false) : MatchIntent;
+    internal sealed record OpenAllocationRecipient(int Index) : MatchIntent;
     internal sealed record CloseAllocation : MatchIntent;
     internal sealed record ResetAllocation : MatchIntent;
     internal sealed record ConfirmAllocation : MatchIntent;

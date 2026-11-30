@@ -1987,6 +1987,10 @@ must also preserve the better output when both modes tap the same permanent.
    activation or trigger needs a readable announcement and a connection to its
    real result, even when no human response is available. Do not let the AI host
    outrun a pause that only governs the local client's Auto mode.
+   Large quantities also need direct entry at the quantity itself. The supplied
+   Lathiel scene required assigning 379 counters; an amount edit must retain all
+   recipients and the running total. Typing a field stages a local amount;
+   confirming the complete legal distribution remains a separate gesture.
 9. **Finish the everyday lifecycle.** Deck management includes creating, naming,
    editing, saving, importing, duplicating, exporting, deleting and recovering a
    deck. Review these ordinary journeys before describing the experience as complete.
