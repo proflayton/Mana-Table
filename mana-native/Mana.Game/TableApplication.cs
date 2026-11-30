@@ -391,6 +391,7 @@ internal sealed partial class TableApplication : IDisposable
         publicCounterBadges.Clear();
         hovered = null; cardPositions.Clear(); heroPositions.Clear();
         canvas.BeginComposition();
+        millFlights.Clear();
         if (StartupVisible) DrawStartup();
         else if (match == null) DrawLobby();
         else {

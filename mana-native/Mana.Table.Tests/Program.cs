@@ -70,6 +70,7 @@ internal static class Program
         testRun |= args.Contains("--smoke-audio-settings");
         testRun |= args.Contains("--capture-deck-workspace");
         testRun |= args.Contains("--capture-large-table");
+        testRun |= args.Contains("--capture-mill-animation");
         var profile = Arg("--profile") ?? (testRun
             ? Path.Combine(Path.GetTempPath(), "ManaTableNative-tests", Guid.NewGuid().ToString())
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ManaTableNative"));
@@ -92,6 +93,7 @@ internal static class Program
             Microsoft.Xna.Framework.Point? size = null;
             if (Arg("--size")?.Split('x') is { Length: 2 } dimensions && int.TryParse(dimensions[0], out int width) && int.TryParse(dimensions[1], out int height)) size = new(Math.Clamp(width, 800, 3840), Math.Clamp(height, 450, 2160));
             if (args.Contains("--capture-large-table")) { LargeTableCapture.Run(profile, size, Arg("--art-cache"), Arg("--capture-view") ?? "table", args.Contains("--fixture-art")); return 0; }
+            if (args.Contains("--capture-mill-animation")) { MillAnimationCapture.Run(profile, size, Arg("--art-cache"), args.Contains("--reduced-motion")); return 0; }
             if (args.Contains("--smoke-updates")) { UpdateSmoke.Run(profile, size); return 0; }
             if (args.Contains("--smoke-cluttered-changes")) { ClutteredChangesSmoke.Run(profile, size); return 0; }
             if (args.Contains("--smoke-priority-flow")) { PriorityFlowSmoke.Run(profile, size); return 0; }

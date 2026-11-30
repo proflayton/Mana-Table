@@ -33,6 +33,7 @@ internal static partial class HeadlessPresentationSmoke
         try {
             if (group != null) {
                 if (group == "startup-playback") StartupPlaybackChecks.Run(profile, Check);
+                else if (group == "milling") { MillPresentationChecks.Run(Check); MillPresentationChecks.RunPresentation(profile, Check); }
                 else if (group == "attachment-capabilities") AttachmentCapabilityWireChecks.Run(Check);
                 else if (group == "attachment-owned") AttachmentOwnedChecks.RunPinned(profile, Check);
                 else if (group == "ai-experiments") {
@@ -230,6 +231,7 @@ internal static partial class HeadlessPresentationSmoke
             CheckPlayAffordability(profile, Check, trace, performance);
             CheckQuickMana(profile, Check, trace, performance);
             CheckTablePresence(profile, Check);
+            MillPresentationChecks.RunPresentation(profile, Check);
             CheckTableChoices(profile, Check);
             TablePresenceWireChecks.RunAsync(profile, Check).GetAwaiter().GetResult();
             PolledMixedLobbyEngineJourney.CheckPresencePreparation(Check);

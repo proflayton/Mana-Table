@@ -17,6 +17,7 @@ internal sealed partial class TableApplication
     internal class Probe(TableApplication game)
     {
         internal Mana.Table.Presentation.PresentationFrame? Frame => game.Frame;
+        internal double PresentationTime => game.now;
         internal bool Activate(Hit hit) => game.ActivateHit(hit);
         internal bool SubmitCurrent(DecisionCommand command) => game.Send(command);
         internal Mana.Client.ClientSession Client => game.session;
@@ -238,6 +239,7 @@ internal sealed partial class TableApplication
         internal void SetHeld(bool value) => game.held = value;
         internal Mana.Renderer.ResolutionCue? LastResolution => game.matchPresentation.LastResolution;
         internal IReadOnlyList<ImpactPaint> Impacts => game.impactPaint;
+        internal IReadOnlyList<Mana.Renderer.MillFlight> MillFlights => game.millFlights;
         internal IReadOnlyList<(string CardId, string Destination, Mana.Renderer.Pose Pose)> PublicDepartures => game.matchPresentation.Departures
             .Where(d => game.now - d.Started <= 1.5).Select(d => (d.Card.VisualId, d.Destination, game.DeparturePose(d))).ToArray();
         internal void SetAutomatic(bool value) => game.SetAutomatic(value);
