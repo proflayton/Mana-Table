@@ -83,18 +83,23 @@ internal sealed partial class TableApplication
         if (offered?.CostPreview is { } preview) {
             var costs = preview.Costs;
             bool inCommand = state.Viewer.Zone("Command").Cards.Any(card => CardViews.Same(card, source));
-            if (inCommand && offered.Kind == "cast" && CardPresentation.CommanderTax(source) is > 0 and var tax)
+            if (preview.ManaCostKnowledge != SemanticKnowledge.Known && inCommand
+                && offered.Kind == "cast" && CardPresentation.CommanderTax(source) is > 0 and var tax)
                 costs = costs.Add(new(ActionCostKind.Mana, tax, false, ""));
             var symbols = ManaCostPresentation.Nominal(costs);
+            if (symbols.IsEmpty && preview.ManaCostKnowledge == SemanticKnowledge.Known) symbols = ["{0}"];
             if (symbols.IsEmpty) return;
             var parts = CountSymbols(symbols);
             var plan = ManaCostPresentation.CanPlanNominal(preview) ? PlanMana("preview:" + state.Id + ":" + state.Revision + ":" + sourceActions.View.Generation + ":" + offered.Id,
                 preview.Funding, parts, ManaCostPresentation.ReservedSource(preview.Costs, CardViews.Identity(source))) : null;
             string advice = symbols.Contains("{X}") ? "Choose X when casting"
+                : preview.ManaCostKnowledge != SemanticKnowledge.Known ? "Cost may change when casting"
                 : plan?.Status == ManaFundingStatus.Funded ? "Suggested mana · estimate"
-                : "Check sources manually";
+                : "Current cost · choose mana when casting";
             manaJourney = new(source, false, parts, preview.Funding, plan, advice) {
-                Caption = offered.Kind == "cast" ? "SPELL COST" : "MANA COST"
+                Caption = preview.ManaCostKnowledge == SemanticKnowledge.Known
+                    ? offered.Kind == "cast" ? "CURRENT SPELL COST" : "CURRENT MANA COST"
+                    : offered.Kind == "cast" ? "BASE SPELL COST" : "BASE MANA COST"
             };
         } else if (source.ManaCost.Length > 0 && source.ManaCost != "no cost") {
             var symbols = ManaCostPresentation.Printed(source.ManaCost);

@@ -757,7 +757,7 @@ public class SourceActionsTest {
             assertNotNull(preview);
             assertEquals(preview.keySet(), java.util.Set.of("costs", "manaCostKnowledge", "funding"),
                     "A human cost preview exposes no operation graph, copied action handles or target domain");
-            assertEquals(text(preview, "manaCostKnowledge"), "Unknown", "The declared cost never certifies final adjustments");
+            assertEquals(text(preview, "manaCostKnowledge"), "Known", "This choice-free Manalith offer has its current adjusted mana cost");
             assertEquals(preview.getAsJsonArray("costs").get(0).getAsJsonObject().get("amount").getAsInt(), 3);
             assertEquals(preview.getAsJsonObject("funding").getAsJsonArray("sources").size(), 3);
             assertEquals(query(game, input, spell), catalog);

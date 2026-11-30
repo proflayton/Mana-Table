@@ -127,7 +127,7 @@ public class ManaAvailabilityExperienceTest {
         assertFalse(text(action, "id").isBlank());
         var preview = action.getAsJsonObject("costPreview");
         assertNotNull(preview, "The offered route describes its own nominal bill rather than borrowing card-face text");
-        assertEquals(text(preview, "manaCostKnowledge"), "Unknown", "A nominal bill does not claim the final adjusted cost");
+        assertEquals(text(preview, "manaCostKnowledge"), "Known", "These choice-free source offers include current mana adjustments");
         var mana = preview.getAsJsonArray("costs").asList().stream().map(value -> value.getAsJsonObject())
                 .filter(cost -> text(cost, "kind").equals("Mana")).toList();
         assertEquals(mana.size(), 1);
