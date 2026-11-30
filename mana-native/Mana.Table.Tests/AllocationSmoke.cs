@@ -30,6 +30,7 @@ internal sealed class AllocationSmoke : ITableAutomation
     {
         LargeTableCapture.Run(Path.Combine(profile, "combat-player-totals"), size, null, "combat-totals", fixtureArt: true);
         LargeTableCapture.Run(Path.Combine(profile, "adjusted-cost-preview"), size, null, "cost-preview", fixtureArt: true);
+        LargeTableCapture.Run(Path.Combine(profile, "trigger-batch"), size, null, "trigger-batch", fixtureArt: true);
         new PlayPreferences { Automatic = false, Sounds = false }.Save(profile);
         var scenario = new InteractionScenarioEngine();
         scenario.Present(Example(scenario.State, true));

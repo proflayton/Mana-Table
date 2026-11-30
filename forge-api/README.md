@@ -2296,7 +2296,12 @@ remains compatible.
 Current stack entries can add `repetition: {groupKey, sourceCardId}`. The provider
 derives equivalence from the actual rules ability, source incarnation, controller
 and committed targets; names, descriptions and matching budget roots do not prove
-equivalence. An owned optional mana payment can add `optionalDecline` containing
+equivalence. Named additional branches and ability lists are included with their
+edge names, order, nested parameters and public target identities. Cyclic, hidden
+or oversized graphs remain unsupported. This supports repeated branch programs
+such as Tribute to the World Tree without predicting a common branch outcome or
+automatically answering any required choice.
+An owned optional mana payment can add `optionalDecline` containing
 `groupKey`, `paymentKey`, `producingTriggerExecutionId`, `sourceCardId`, `purpose`,
 `payerId`, `mandatory: false`, `offerId` and `previousOfferId`. The producing
 trigger must be linked through disclosed execution parents. `paymentKey` binds

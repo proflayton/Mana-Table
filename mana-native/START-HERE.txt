@@ -615,8 +615,9 @@ phase gestures still give the table its ordinary response windows first.
 The controls stay steady while observing other players and pause while reading.
 Reading never passes priority; the table's configured decision clock keeps running.
 Targets, library searches and mana payment still need their own answers.
-In the next source build, Resolve these passes priority for the entries already
-on the stack. Take control stops it. A new action or required choice stops it
+Source candidate: Resolve all N is the prominent action for a stack with multiple
+entries. One click passes priority through those current entries; Resolve one
+passes only once. Take control stops the batch. A new action or required choice stops it
 automatically; it never chooses targets or pays costs. Hovering to read pauses
 your continuation while the table's configured decision clock keeps running.
 Source-only repeated optional costs: when the engine identifies equivalent costs,

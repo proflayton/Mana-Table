@@ -63,6 +63,7 @@ internal static partial class HeadlessPresentationSmoke
                     TargetRestrictionWireChecks.Run(Check);
                     TargetRestrictionPresentationChecks.Run(profile, Check);
                 }
+                else if (group == "trigger-batch") TriggerBatchPresentationChecks.Run(profile, Check);
                 else if (group == "match-header") MatchHeaderInteractionChecks.Run(profile, Check);
                 else if (group == "cooperative-lobby") CooperativeLobbyInteractionChecks.Run(profile, Check);
                 else if (group == "cooperative-opening") CooperativeOpeningChecks.Run(Check);
@@ -239,6 +240,7 @@ internal static partial class HeadlessPresentationSmoke
             CheckDepartedDefender(profile, Check, trace, performance);
             CheckStackArrival(profile, Check, trace, performance);
             DrawTriggersSmoke.RunHeadless(profile, Check);
+            TriggerBatchPresentationChecks.Run(profile, Check);
             FiniteResolutionPresentationChecks.Run(profile, Check);
             OptionalPaymentPresentationChecks.Run(profile, Check);
             CombatGroupPresentationChecks.Run(profile, Check);

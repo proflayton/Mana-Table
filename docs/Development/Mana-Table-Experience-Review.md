@@ -1653,6 +1653,58 @@ exercise current/base captions, source replacement and tax once, separately from
 the actual Forge rules checks. Review images at 1000x740 and 1540x980 show the
 production reader with real artwork; the controlled fixture is not a live game.
 
+## Springleaf Parade and 28 Tribute triggers: 28 November 2026
+
+**Source candidate; human review pending.** The player reported casting Springleaf
+Parade for X=28 with Tribute to the World Tree, then repeatedly resolving its
+triggered abilities. Their public history confirms the cast and resulting Tribute
+triggers on turn 33. The existing finite continuation was a secondary, uncounted
+Resolve these action beneath the prominent single-resolution button.
+
+Arena provides a related reduction in gestures: Wizards' [Sylvan Library developer
+diary](https://magic.wizards.com/en/news/mtg-arena/dev-diary-sylvan-library)
+describes a common-path card selection and one confirmation button, retaining a
+detailed path where other effects require it. Its [December 2020 article](https://magic.wizards.com/en/news/mtg-arena/mtg-arena-state-game-december-2020-12-07)
+also explains why the engine still evaluates each trigger. Neither reference
+establishes Arena's current Resolve All placement, timing or multiplayer behavior.
+The counted finite-queue gesture below is our adaptation.
+
+The player's intent is to accept the current disclosed queue once. Its source is
+the existing stack and its target is the exact pending occurrences. The prominent
+response action now reads **Resolve all 28**, with **Resolve one** as the separate
+single action. Clicking the batch registers the existing finite consent; each
+priority handoff and each Tribute branch still executes through Forge. Progress
+shows completed/remaining effects and Take control stays available. A new action,
+required choice, explicit stop or recovery retires the captured consent. Completing
+the queue does not pass the rest of the turn, choose targets or pay costs.
+
+Tribute's named draw/counter branches also need structural repetition metadata.
+The projection walks every named branch and list with labeled edges, public target
+checks and bounded cycle rejection. The rule graph, source incarnation and actor
+remain part of equivalence; the card's name never authorizes grouping or answers.
+Different creature outcomes are still evaluated separately at resolution.
+
+The real-engine regression casts X=28, pays its actual {28}{G}{G}, independently
+grants each of four human seats' priority, and checks 28 separate terminal results
+and two counters on each 1/1 token. Pointer checks at 1000x740 and 1540x980 exercise
+the counted primary action at 1.3 text scale and complete all 28 scoped passes
+from one click. Authored production-window screenshots are separate presentation
+evidence, not substitutes for the Forge checks or human UX acceptance.
+The follow-up [shared ability traversal proposal](Mana-Table-Architecture.md#proposed-shared-ability-traversal-refactor)
+records the refactor boundary exposed by this gap.
+
+The player's follow-up clarified that eliminating per-seat response waits matters
+more than reducing clicks. The real native-adapter simulation now uses one finite
+client driver and three actual AI drivers with production 2.4-second pacing and
+server no-response support. Two local measurements completed 28 triggers in 9.55s
+and 10.21s, including initial beats of 2.66s and 2.68s. Each used one client grant,
+three bot grants, zero individual priority commands/policy evaluations, and 84
+certified automatic bot passes; observation controls still cost 18 requests. There
+were no renewed pacing waits. The test retains actual terminal results and request
+counts. This is local simulation evidence, not a promise of networked-table timing
+or instantaneous resolution; remaining execution/exchange overhead still warrants
+profiling.
+
 ## Design rules learned from player feedback
 
 The 28 November 2026 Auto pay report supplies a source-selection lesson from an

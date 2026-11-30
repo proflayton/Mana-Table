@@ -272,9 +272,9 @@ internal sealed partial class TableApplication
             }
         } else if (!following && d?.Payload is PriorityPayload { Pass.Enabled: true }) {
             if (CanOfferStackResolution) {
-                Button("confirm", view.ActionLabel, action.X, action.Y - 48, action.Width,
-                    new MatchIntent.ConfirmDecision(), CombatGuide.CanConfirm(state), true, action.Height);
-                Button("stack-resolution-arm", "Resolve these", action, new MatchIntent.SetStackResolution(true), true);
+                Button("stack-resolution-arm", "Resolve all " + state.Stack.Length, action.X, action.Y - 48, action.Width,
+                    new MatchIntent.SetStackResolution(true), true, true, action.Height);
+                Button("confirm", "Resolve one", action, new MatchIntent.ConfirmDecision(), CombatGuide.CanConfirm(state));
             } else Button("confirm", view.ActionLabel, action.X, action.Y, action.Width,
                 new MatchIntent.ConfirmDecision(), CombatGuide.CanConfirm(state), true, action.Height);
         }
