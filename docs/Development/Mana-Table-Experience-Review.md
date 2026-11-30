@@ -41,6 +41,89 @@ normal/reduced motion and enlarged text without submitting commands.
 artwork and the GPU at the maintained small and large viewports. Those captures
 and agent inspection remain separate from human acceptance and real mill rules.
 
+## Measure elapsed time through quiet turns: source candidate
+
+**Player report: issues; mixed-table human review pending.** The player still
+sees priority moving around the table and waits through routine progress. A
+server-owned pass and fewer client commands do not establish a fast turn.
+Wizards' [Smart Priority explanation](https://magic.wizards.com/en/news/mtg-arena/announcements-october-27-2025#a-quick-guide-to-smart-priority-for-powered-cube)
+describes Arena advancing through ordinary upkeep/end-step windows, with stops,
+Full Control and card-specific exceptions for responses. That is the reference
+journey; it does not specify our timer durations or multiplayer presentation.
+
+The adaptation here adds no control: keep the existing AI play journey moving
+through routine phase changes. The shipping AI host was starting new 2.4-second
+reading beats for turn announcements, pregame mulligan counts and ordinary
+draw-step history. Narrowly identified, anonymous, uncaused progress now keeps
+the existing clock. A real play, effect, queued occurrence or uncertain history
+still gets its ordinary announcement. Existing response authority and finite
+cohort guards remain separate from this timing classification.
+
+With four real automated seats, each using 99 Plains and Child of Alara, the
+first four turns took 28.0 seconds before and 11.2 seconds after this change
+with the final reusable harness, excluding opening-hand setup. Both made four
+land plays, with the real-play 2.4-second beat retained. Disabling all host pacing
+for diagnosis took 1.37 seconds; that diagnostic is not a proposed shipping
+default. See the [repeatable profile](Mana-Table-Testing.md#elapsed-game-time-profile).
+
+This controlled workload does not measure a human TCP table or establish that
+all slow edges are fixed. Native announcement/read gates and the moving priority
+cue are unchanged. Agent timing and regression checks do not supply human
+approval of the resulting cadence.
+
+## Preserve visible feedback while reducing waits
+
+**Player requirement, 29 November 2026; human motion review pending.** Faster
+gameplay still needs animations and clear UI feedback for meaningful events.
+The [supplied Arena references](#mtga-references-reviewed-21-october-2026) show
+source/recipient emphasis, recognizable cards and mana beside its player.
+Those stills establish spatial relationships, not animation durations. The
+following timing and review requirements are Mana Table's adaptation.
+
+Follow the whole journey: the player starts or observes a play, sees its source
+and any targets, follows the actual engine transition, then reads the settled
+result. Source inspection of the pacing candidate found these existing paths:
+
+| Event | Feedback to preserve and review at normal play speed |
+| --- | --- |
+| A card is played or changes zones | Keep its recognizable face and source/destination continuous where visibility permits; an ability does not move its source permanent. Milling's explicit library-to-graveyard flight remains a separate pending change in [PR #160](https://github.com/proflayton/Mana-Table/pull/160). |
+| Mana is produced or spent | Show any actual source activation/tap, update its player's pool immediately and emphasize the reported change. A pool decrease alone does not prove payment rather than conversion or emptying. |
+| An effect resolves | Connect the reported source to affected occurrences and show damage, life, counters or other reported results at their recipients. Retain current state and inspectable detail after the transient cue ends. |
+| Many equivalent events happen | Use a bounded shared wave and accurate counts/per-recipient results. Preserve distinct causes and required choices; check that faster host progress neither drops feedback nor builds an unread animation queue. |
+| A real response or required choice is waiting | Keep the current responder, source and decision understandable and reachable. Routine automatic handoffs should remain quieter than actual actions. The existing travelling priority cue is still an open review item. |
+| Reduced motion is enabled | Keep source/recipient emphasis, quantities and the settled result without requiring travelling cards or chips to explain the action. |
+
+The host's reading clock and the presentation's event/motion lifetimes are
+separate. Removing a redundant host wait must not discard event receipts or
+shorten an unrelated reading opportunity. Concurrent cues should share time
+where possible; a whole table or a large batch must not acquire one full pause
+per observer or equivalent occurrence. Visibility and current action authority
+continue to govern every face and interaction.
+
+Review the faster candidate at 1000x740 and a larger window, including 130% text,
+normal/reduced motion, and a crowded batch. Capture before/during/after frames
+or a short clip at actual game speed: screenshots alone cannot establish timing.
+The acceptance question is whether a person can identify what acted, what it
+affected and what changed without developer narration. Source inspection and
+automated geometry/timing checks do not supply that human approval.
+
+## Keep a payment moving as history rolls: source candidate
+
+**Player report: AI mana tapping too slow; human review of the fix pending.**
+The recorded Butcher of Malakir payment used seven sources with about 2.5 seconds
+between them and 14.907 seconds from first to last tap. The existing journey is
+unchanged: one announced play, its actual sources tapping and pool/cost updating,
+then the spell reaching the stack. The casting/auto-tapping references in the
+AI mana cadence review below remain the precedent; they do not prescribe the
+host's timer duration. No new gesture or control is added.
+
+A bounded activity window expiring old receipts is bookkeeping, not another
+action to announce. The regression reproduces that expiration through the
+ordinary host and shipping policy, preserving fresh authority for every tap and
+choice. Real responses and side effects retain their normal pacing. Agent checks
+do not establish the new end-to-end time in the player's multiplayer game or
+human acceptance of its cadence.
+
 ## Running totals while assigning attackers: source candidate
 
 **Player report: issues; replacement human review pending.** Adding a token army
@@ -1812,6 +1895,12 @@ must also preserve the better output when both modes tap the same permanent.
    gained abilities must remain inspectable after an animation, with their sources
    where the engine reports them. Repeated labels and a paragraph of
    changes cannot substitute for that relationship.
+   Faster progression must preserve visible action feedback: recognizable card
+   movement, source/recipient emphasis and accurate resource/result updates.
+   Equivalent batch events share a bounded presentation beat with truthful
+   counts, while distinct causes and required choices remain identifiable.
+   Reduced motion must explain the same outcome. Review motion at actual game
+   speed as well as settled screenshots; fewer waits alone do not establish UX.
    Persistent relationships belong in placement: keep Auras and Equipment
    beneath their host with individually reachable artwork edges.
    Public-zone inspection also needs the relevant casting route, its cost and
@@ -1831,6 +1920,10 @@ must also preserve the better output when both modes tap the same permanent.
    Routine passing is a mode, not a repeating announcement. Keep timing controls
    steady through requests and observations; reserve new attention surfaces for
    real responses, required choices and failures.
+   Measure elapsed play time through complete turns and action sequences, not
+   just command counts or individual RPC latency. Routine turn/phase bookkeeping
+   must not restart a reading pause. Keep real responses readable and profile
+   host pacing, engine work, transport and native presentation separately.
    A viewpoint change moves across the same table. Keep seating and occurrences
    continuous while a presentation camera pans and zooms; inspecting a player
    must not rebuild the battlefield or reset every card's motion.

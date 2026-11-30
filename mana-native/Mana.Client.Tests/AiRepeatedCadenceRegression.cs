@@ -9,10 +9,12 @@ internal static class AiRepeatedCadenceRegression
 {
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        AiGameTimeRegression.Run(check);
         await MixedTable(check);
         await Boundaries(check);
         await AgedPublicParent(check);
         await PaymentAndRequiredChoice(check);
+        await PaymentWithRollingHistory(check);
         await QueuedInternalChoices(check);
     }
 
@@ -370,10 +372,11 @@ internal static class AiRepeatedCadenceRegression
 
     // Scripted authoritative observations/receipts, not a mana or Magic rules
     // model. The ordinary host, production policy and scoped commands run here.
-    private sealed class CostProvider(ExecutionStep? tapStep = ExecutionStep.Cost) : IAutomatedSeatProvider
+    private sealed class CostProvider(ExecutionStep? tapStep = ExecutionStep.Cost, bool rolling = false) : IAutomatedSeatProvider
     {
         private int stage;
         internal List<GameCommand> Commands { get; } = [];
+        internal Func<GameSnapshot, GameSnapshot>? Transform;
         private AutomatedSeatObservation Current()
         {
             string prompt = "cost-" + stage;
@@ -394,17 +397,20 @@ internal static class AiRepeatedCadenceRegression
                 Id = "prior-stack", ExecutionId = "prior", ControllerId = 1 });
             var activity = ImmutableArray.Create(new ActivityEntry(1, 7, "MAIN1", "ability", 1, "Prior ability announced", "prior", null) {
                 ExecutionId = "prior", ExecutionStep = ExecutionStep.Stack });
+            if (rolling) activity = [new(0, 7, "MAIN1", "life", 1, "Old life receipt", null, null) { ExecutionId = "historic", ExecutionStep = ExecutionStep.Resolution },
+                new(1, 7, "MAIN1", "life", 1, "Another old receipt", null, null), activity[0] with { Id = 2 }];
             // MatchActivity publishes the exact tap while paying each real
             // mana ability's cost. Its Mana occurrence completes immediately;
             // no ordinary cast/resolved activity is manufactured for it.
             foreach (int index in Enumerable.Range(0, Math.Min(stage, 2)))
-                activity = activity.Add(new(index + 2, 7, "MAIN1", "tapped", 0, "Producer tapped.", "mana-source-" + index, "Producer") {
+                activity = activity.Add(new(index + (rolling ? 3 : 2), 7, "MAIN1", "tapped", 0, "Producer tapped.", "mana-source-" + index, "Producer") {
                     ExecutionId = tapStep == null ? "" : "mana-" + index, ExecutionStep = tapStep,
                     Change = new("state", "tapped", 0, 1), InterruptsQuietYield = false });
             if (stage == 4) {
                 stack = stack.Insert(0, new("Spell", "Public cast", StackActionKind.Spell, spell) { Id = "spell-stack", ExecutionId = "spell", ControllerId = 0 });
-                activity = activity.Add(new(4, 7, "MAIN1", "cast", 0, "Spell cast", "spell", null) { ExecutionId = "spell", ExecutionStep = ExecutionStep.Stack });
+                activity = activity.Add(new(rolling ? 5 : 4, 7, "MAIN1", "cast", 0, "Spell cast", "spell", null) { ExecutionId = "spell", ExecutionStep = ExecutionStep.Stack });
             }
+            if (rolling) activity = activity.TakeLast(3).ToImmutableArray();
             DecisionPayload payload = stage switch {
                 0 or 1 or 2 => new PaymentPayload(new("Pay", stage == 2), new("Cancel", true)),
                 3 => new NumberPayload("1", new(1, 1)),
@@ -427,10 +433,16 @@ internal static class AiRepeatedCadenceRegression
                 Actions = [new("mana-" + stage, ActionEffectKind.Mana, [ActionEffectKind.Mana], [new(ActionCostKind.Tap, 1, true, "")], ActionAffordability.Payable) {
                     StableId = "producer-" + stage, ManaAbility = true, ManaAmount = 1, ManaColors = ["G"], PaymentManaColors = ["G"],
                     Production = new(SemanticKnowledge.Known, [new(ImmutableDictionary<string, int>.Empty.Add("G", 1))]) }] };
+            if (rolling && stage == 0) state = state with { Executions = state.Executions! with {
+                Occurrences = state.Executions.Occurrences.Add(new("historic", "historic", ExecutionKind.Spell, ExecutionStep.Complete) {
+                    ActorPlayerId = 1, SourceCardId = "historical-source", Outcome = ExecutionOutcome.Resolved }) } };
             return new(0, state, domain, new() { UnpaidMana = stage < 2 ? ["{G}"] : [] });
         }
         public Task EnableAutomatedSeatsAsync(CancellationToken cancellation = default) { cancellation.ThrowIfCancellationRequested(); return Task.CompletedTask; }
-        public Task<ImmutableArray<AutomatedSeatObservation>> ObserveAutomatedSeatsAsync(CancellationToken cancellation = default) { cancellation.ThrowIfCancellationRequested(); return Task.FromResult(ImmutableArray.Create(Current())); }
+        public Task<ImmutableArray<AutomatedSeatObservation>> ObserveAutomatedSeatsAsync(CancellationToken cancellation = default) {
+            cancellation.ThrowIfCancellationRequested(); var current = Current();
+            return Task.FromResult(ImmutableArray.Create(Transform == null ? current : current with { State = Transform(current.State) }));
+        }
         public Task ExecuteAutomatedAsync(int seatId, GameCommand command, CancellationToken cancellation = default)
         {
             cancellation.ThrowIfCancellationRequested();
@@ -440,6 +452,45 @@ internal static class AiRepeatedCadenceRegression
             Commands.Add(command); stage = Math.Min(4, stage + 1); return Task.CompletedTask;
         }
         public Task ReportAutomationFaultAsync(string gameId, int seatId, string reasonCode, CancellationToken cancellation = default) { cancellation.ThrowIfCancellationRequested(); throw new Exception("Unexpected cost cadence fault: " + reasonCode); }
+    }
+    private static async Task PaymentWithRollingHistory(Action<bool, string> check)
+    {
+        var clock = new Clock(); var pace = new TimedAiHostPacing(TimeSpan.FromSeconds(2.4), clock);
+        var provider = new CostProvider(rolling: true);
+        await using var host = new AiTableHost(provider, _ => new CasualCommanderPolicy(), 42, pacing: pace);
+        await host.StepAsync(); clock.Advance(TimeSpan.FromSeconds(2.4)); await host.StepAsync();
+        await host.StepAsync(); await host.StepAsync(); await host.StepAsync();
+        check(provider.Commands is [UseOfferedAction, UseOfferedAction, PayMana, ChooseNumber]
+            && clock.Elapsed == TimeSpan.FromSeconds(2.4) && host.LastFault == null,
+            "A rolling public activity window evicts old receipts without adding another2.4s pause between mana taps, payment or its required choice");
+        await host.StepAsync();
+        check(!pace.Ready("cost-cadence", 0), "A real new cast still receives its full announcement after rolling-history mana payment");
+        var emptyClock = new Clock(); var emptyPace = new TimedAiHostPacing(TimeSpan.FromSeconds(2.4), emptyClock);
+        var empty = new CostProvider { Transform = state => state with { Stack = [], Activity = state.Activity.Where(item => item.Kind == "tapped")
+            .Select(item => item with { Id = item.Id - 1 }).ToImmutableArray() } };
+        await using (var emptyHost = new AiTableHost(empty, _ => new CasualCommanderPolicy(), 42, pacing: emptyPace)) {
+            await emptyHost.StepAsync(); await emptyHost.StepAsync();
+            check(empty.Commands.Count == 2 && emptyClock.Elapsed == TimeSpan.Zero,
+                "An initially empty public feed accepts its first certified mana tap without inventing a gap or announcement");
+        }
+        foreach (string control in new[] { "effect", "gap", "skipped-events", "rewrite", "queued-source-change" }) {
+            var guardedClock = new Clock(); var guardedPace = new TimedAiHostPacing(TimeSpan.FromSeconds(2.4), guardedClock);
+            var guarded = new CostProvider(rolling: true);
+            await using var guardedHost = new AiTableHost(guarded, _ => new CasualCommanderPolicy(), 42, pacing: guardedPace);
+            await guardedHost.StepAsync(); guardedClock.Advance(TimeSpan.FromSeconds(2.4)); await guardedHost.StepAsync();
+            guarded.Transform = state => control switch {
+                "effect" => state with { Activity = state.Activity.Add(new(4, 7, "MAIN1", "life", 0, "Mana also changed life", null, null) {
+                    ExecutionId = "mana-0", ExecutionStep = ExecutionStep.Resolution, Impact = new("life", -1, PlayerId: 0) }) },
+                "gap" => state with { Activity = [state.Activity.Last()] },
+                "skipped-events" => state with { Activity = state.Activity.SetItem(state.Activity.Length - 1, state.Activity.Last() with { Id = 5 }) },
+                "rewrite" => state with { Activity = state.Activity.SetItem(0, state.Activity[0] with { ExecutionId = "prior", ExecutionStep = ExecutionStep.Stack }) },
+                _ => state with { Executions = state.Executions! with {
+                    Occurrences = state.Executions.Occurrences.Select(item => item.Id == "prior" ? item with { SourceCardId = "changed" } : item).ToImmutableArray() } }
+            };
+            await guardedHost.StepAsync();
+            check(guarded.Commands.Count == 1 && !guardedPace.Ready("cost-cadence", 0),
+                "Rolling-history mana acceleration retains the full announcement for " + control);
+        }
     }
     private static async Task Pump(ClientSession session)
     {

@@ -33,6 +33,61 @@ records its real viewport. The fixture authors typed public results and does not
 simulate mill rules or establish human acceptance. A hundred-card journal case
 checks the bounded launch span while retaining each public card identity.
 
+## Elapsed game-time profile
+
+The source-only `--profile-game-time` route runs four real automated seats using
+the production Forge provider, `AiTableHost`, shipping policy and normal
+2.4-second host pacing. Each deck contains 99 Plains and Child of Alara, so the
+first four turns have land plays but no affordable spells or abilities. It stops
+at the first observation of turn five, before policy can consume that turn.
+
+```powershell
+dotnet '<built-harness>/Mana.Table.Tests.dll' --profile-game-time --engine-resources '<candidate-package>/engine' --engine-jar '<verified-production.jar>' --profile '<fresh-disposable-profile>'
+```
+
+`timing.json` records opening-hand and in-play elapsed seconds separately,
+provider/command/control/policy durations and counts, priority/phase transitions,
+public event kinds, pacing-blocked time and engine/AI assembly hashes. The
+workload requires exactly four land plays and has a fixed 70-second deadline;
+cleanup is bounded separately. Use the same production jar, resources, harness
+and machine when comparing AI assemblies. Retain both reports. No private card
+faces or policy answer payloads are included in the timing report.
+
+The final reusable-harness comparison measured 28.0 seconds before versus 11.2
+seconds after the routine-progress correction, from turn one to turn five.
+Both reports contain four land plays and identical gameplay command counts;
+the production engine hash is the same. An earlier standalone comparison was
+25.4 versus 11.0 seconds. These are local samples, not a latency guarantee.
+The existing 2.4-second meaningful-play beat remained enabled. Adding `--game-time-unpaced`
+is an opt-in diagnostic floor (1.37 seconds with the final harness), not a
+shipping preference or a natural-game completion check. Mixed human tables,
+network latency and native presentation require their own measurements.
+
+`AiGameTimeRegression` runs in the default client suite and the existing
+`--ai-mana-cadence-checks` subset. Its controlled clock catches extra waits for
+turns, pregame mulligan counts and anonymous routine draws while retaining the
+original meaningful-play deadline. Caused/identified effects, non-draw-step
+draws, unpaired movement, unknown events, lost history and legacy metadata keep
+the conservative pause. These are correctness regressions; do not turn noisy
+wall-clock benchmarks into flaky CI thresholds.
+
+## AI mana tapping with rolling history
+
+`Mana.Client.Tests --ai-mana-cadence-checks` runs the ordinary host and shipping
+policy against scoped payment receipts and a controlled clock. The rolling-feed
+case failed before the fix: evicting old receipts restarted a 2.4-second beat
+between otherwise certified mana tap costs. It now keeps the original beat
+through successive source activations, payment and a required number choice,
+then starts a new announcement for the actual cast. Retired historical execution
+metadata is covered too. Controls retain pauses for real effects, missing
+overlap, changed event references and changed current queued sources.
+
+These checks also run in the default client CI inventory. This is controlled
+host/policy timing evidence, not a live-network end-to-end speed measurement.
+The player's recorded seven-tap Butcher of Malakir payment spanned 14.907 seconds
+between first and last tap, with approximately 2.5-second delivery gaps. Journal
+delivery times establish that observed wait, not individual engine CPU timings.
+
 ## Running attack totals
 
 `CombatPlayerTotalsChecks` runs in the native `match-header` presentation group
