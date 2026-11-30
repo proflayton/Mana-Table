@@ -14,7 +14,7 @@ public sealed class CasualCommanderPolicy : IAiPolicy
     public CasualCommanderOptions Options { get; }
     public AiPolicyDescriptor Descriptor { get; }
 
-    public CasualCommanderPolicy() : this(new CasualCommanderOptions()) { }
+    public CasualCommanderPolicy() : this(new CasualCommanderOptions(TargetedModeEvaluation: true)) { }
 
     public CasualCommanderPolicy(CasualCommanderOptions options)
     {
@@ -23,8 +23,11 @@ public sealed class CasualCommanderPolicy : IAiPolicy
             throw new ArgumentException("The acquisition candidate requires full attachment evaluation.", nameof(options));
         if (options.UncertainLifeRiskEvaluation && (!options.AttachmentEvaluation || options.LibraryAcquisitionEvaluation))
             throw new ArgumentException("The life-risk candidate cannot compose acquisition or attachment ablation.", nameof(options));
+        if (options.TargetedModeEvaluation && (!options.AttachmentEvaluation || options.LibraryAcquisitionEvaluation || options.UncertainLifeRiskEvaluation))
+            throw new ArgumentException("The targeted-mode candidate cannot compose other experiments.", nameof(options));
         Options = options;
-        Descriptor = new(Options.UncertainLifeRiskEvaluation ? AiExperimentPolicyRegistry.UncertainLifeRiskFactoryId
+        Descriptor = new(Options.TargetedModeEvaluation ? AiExperimentPolicyRegistry.TargetedModeFactoryId
+                : Options.UncertainLifeRiskEvaluation ? AiExperimentPolicyRegistry.UncertainLifeRiskFactoryId
                 : Options.LibraryAcquisitionEvaluation ? "casual-commander.v7.library-acquisition.v1"
                 : Options.AttachmentEvaluation ? "casual-commander.v6" : "casual-commander.v6.attachment-ablation.v1",
             AiTasks.All, AiPriorityAutomation.NoResponse);
@@ -140,10 +143,11 @@ public sealed class CasualCommanderPolicy : IAiPolicy
         var assessment = CasualActionAssessment.Evaluate(state, semantic.OperationGraph, request.Work, offer.Source, Options.AttachmentEvaluation);
         if (assessment.Status is CasualAssessmentStatus.BudgetExceeded or CasualAssessmentStatus.SearchLimited) return -1;
         bool modeled = assessment.Status is CasualAssessmentStatus.Estimated or CasualAssessmentStatus.EstimatedPartial;
-        // Starting an optional targeted cast is distinct from answering a truly
-        // mandatory prompt. Unknown attachment direction cannot justify paying
-        // costs and then choosing a seeded recipient through exploration.
-        if (!modeled && semantic.Targeted && semantic.Effect is ActionEffectKind.Unknown or ActionEffectKind.Attach) return -1;
+        // A modal root can have no targets while its choices do. Exploration
+        // cannot justify paying for an unassessed target trade in a later mode.
+        bool targetedChoice = Options.TargetedModeEvaluation && semantic.OperationGraph.Operations.Any(node => node.Targets != null)
+            && semantic.OperationGraph.Operations.Any(node => node.Links.Any(link => link.Kind == OperationLinkKind.Choice));
+        if (!modeled && (targetedChoice || semantic.Targeted && semantic.Effect is ActionEffectKind.Unknown or ActionEffectKind.Attach)) return -1;
         double value = modeled ? assessment.Value : !semantic.OperationGraph.Operations.IsDefaultOrEmpty
             ? offer.Action.Kind == "cast" ? 2 : CasualActionAssessment.IsConservativeOwnBenefit(state, semantic.OperationGraph, request.Work) ? 1 : -1
             : semantic.Effect switch {
