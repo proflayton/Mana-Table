@@ -1,5 +1,18 @@
 # Testing Mana Table
 
+## Paid mana filters
+
+`ScalingManaPaymentTest` compares preview and the real human Auto input for
+Sungrass Prairie, other fixed-output filter lands and Signets. Cases include
+double-colored bills, two/three-filter chains, colorless seed mana, preserving a
+required true-colorless unit, a manually floated seed, and an unseeded cycle.
+Explicit pool allocation checks reject partial/duplicate bills before spending.
+These tests run in ordinary API CI. The initial two-filter Prairie and Signet
+cases failed before the fix despite legal funding for `{G}{W}{W}`. The original
+`AutoPayExcessManaTest` covers the Lathiel Sol Ring report and its controls. The
+shared-source tests also keep better modes on one tapped source; avoiding excess
+must not choose its one-mana mode instead of its larger counter-based output.
+
 ## Running attack totals
 
 `CombatPlayerTotalsChecks` runs in the native `match-header` presentation group
@@ -75,6 +88,16 @@ These controls include synthetic workers and fixture states; real experiment
 results remain separately identified by their actual locks and receipts.
 
 ## Upstream card and engine integration checks
+
+**Source candidate:** `AutoPayExcessManaTest` reproduces the payment recorded in
+the player's Lathiel game: Radagast reduces Loyal Unicorn to `{1}{W}`, and regular
+Auto pay taps a Plains and Sol Ring, leaving `{C}` despite spare one-mana lands.
+The real rules-input journey now requires no floating remainder and leaves Sol
+Ring untapped using the same two source activations. Controls retain needed
+multi-mana production, true colorless requirements, held-color preservation,
+tap-damage avoidance and consumable sources. These cases run in ordinary API CI;
+the upstream `ComputerUtilManaOrderTest`, filter and sacrifice suites cover the
+same shared Forge payment utility. Human review of source choices remains separate.
 
 **Source candidate:** `BundledCardDataImportTest` loads the actual bundled Forge
 catalog and imports the frozen public Archidekt deck `28555340` (Homer). Its 79

@@ -48,6 +48,11 @@ public final class ManaSourceFacts {
 
     /** Current public source-state stability, separate from timing and payment legality. */
     public static boolean simpleTapSourceIsStable(SpellAbility ability) {
+        return simpleTapSourceIsStable(ability, false);
+    }
+
+    /** The same stability boundary, optionally admitting fixed generic filter activation costs. */
+    public static boolean simpleTapSourceIsStable(SpellAbility ability, boolean genericFilter) {
         var source = ability.getHostCard();
         var actor = ability.getActivatingPlayer();
         var mana = ability.getManaPart();
@@ -60,7 +65,8 @@ public final class ManaSourceFacts {
                 || ability.hasParam("Defined") && !ability.getParam("Defined").equals("You") || ability.getPayCosts() == null
                 || ability.getPayCosts().getCostParts().stream().filter(CostTap.class::isInstance).count() != 1
                 || ability.getPayCosts().getCostParts().stream().anyMatch(cost -> !(cost instanceof CostTap)
-                    && !(cost instanceof CostPartMana part && part.getMana().isZero()))) return false;
+                    && !(cost instanceof CostPartMana part && (part.getMana().isZero()
+                        || genericFilter && part.getMana().isPureGeneric() && part.getMana().countX() == 0)))) return false;
         // Concealed originals are not inputs. Granted current traits remain
         // relevant even on a face-down permanent, just as they are in the rules.
         for (ZoneType zone : new ZoneType[] { ZoneType.Battlefield, ZoneType.Command })
