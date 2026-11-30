@@ -146,8 +146,7 @@ internal sealed partial class TableApplication
     private void DrawReaderControls()
     {
         var entry = matchPresentation.Cards.Pinned;
-        if (entry == null || CompactCardDecision && !CardContext.CanBrowseHandSelection(entry)
-            && !CardContext.CanBrowsePublicCollection(entry) || !CardContext.CanRead(entry)) return;
+        if (entry == null || CompactCardDecision && !CardContext.CanBrowseCompactSelection(entry) || !CardContext.CanRead(entry)) return;
         var target = (entry.ReaderTarget ?? CardPresentationController.ReaderPose(entry.Rest, entry.Zone)).Bounds;
         if (Vector2.Distance(entry.Display.Size, target.Size.ToVector2()) > 2
             || Vector2.Distance(entry.Display.Center, target.Center.ToVector2()) > 2) return;
@@ -171,12 +170,12 @@ internal sealed partial class TableApplication
     private void DrawReaderActions(PresentedCard entry, Rectangle target)
     {
         if (CardContext.CanBrowseOpeningHand(entry)) return;
-        if (CardContext.CanBrowseHandSelection(entry)
+        if (CardContext.CanBrowseTargetSelection(entry) || CardContext.CanBrowseHandSelection(entry)
             || CardContext.CanBrowsePublicCollection(entry) && match?.Decision?.Payload is not (null or PriorityPayload or PaymentPayload)) {
             if (IsCardActionable(entry.Card)) {
                 int? index = TableChoices.Index(match!, entry.Card);
                 bool selected = index is { } choice ? decisions.Selections.Contains(choice) : entry.Card.Highlighted;
-                string label = selected ? "Deselect" : "Choose card";
+                string label = selected ? "Deselect" : CardContext.CanBrowseTargetSelection(entry) ? "Target" : "Choose card";
                 if (decisions.Choice is { HandReduction: not null } draft)
                     label = draft.Keeping ? selected ? "Remove from kept cards" : "Keep card"
                         : selected ? "Keep this card" : "Discard card";

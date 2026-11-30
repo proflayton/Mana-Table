@@ -61,7 +61,8 @@ internal sealed partial class TableApplication
             && CardViews.Same(entry.Card, card) && CardContext.CanRead(entry));
         bool needsStateDetails = canonical?.Zone == "Battlefield" && !TableStudyEnabled
             && card.States is { } states && states.Length > 0;
-        if (card.OtherFace == null && !needsStateDetails && !AbilityActionPending && !CompactCardDecision && !dragging && canonical != null
+        if (card.OtherFace == null && !needsStateDetails && !AbilityActionPending && !dragging && canonical != null
+            && (!CompactCardDecision || CardContext.CanBrowseTargetSelection(canonical))
             && (canonical.Focused || ToggleCardReader(canonical.Hit))) {
             inspected = null; inspectedChoice = null;
             return;

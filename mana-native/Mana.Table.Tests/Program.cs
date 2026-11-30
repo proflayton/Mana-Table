@@ -93,7 +93,7 @@ internal static class Program
             if (args.Contains("--smoke-headless-priority-flow")) { PriorityFlowSmoke.RunHeadless(profile); return 0; }
             Microsoft.Xna.Framework.Point? size = null;
             if (Arg("--size")?.Split('x') is { Length: 2 } dimensions && int.TryParse(dimensions[0], out int width) && int.TryParse(dimensions[1], out int height)) size = new(Math.Clamp(width, 800, 3840), Math.Clamp(height, 450, 2160));
-            if (args.Contains("--capture-large-table")) { LargeTableCapture.Run(profile, size, Arg("--art-cache"), Arg("--capture-view") ?? "table", args.Contains("--fixture-art")); return 0; }
+            if (args.Contains("--capture-large-table")) { LargeTableCapture.Run(profile, size, Arg("--art-cache"), Arg("--capture-view") ?? "table", args.Contains("--fixture-art"), args.Contains("--enlarged-text")); return 0; }
             if (args.Contains("--capture-mill-animation")) { MillAnimationCapture.Run(profile, size, Arg("--art-cache"), args.Contains("--reduced-motion")); return 0; }
             if (args.Contains("--smoke-updates")) { UpdateSmoke.Run(profile, size); return 0; }
             if (args.Contains("--smoke-cluttered-changes")) { ClutteredChangesSmoke.Run(profile, size); return 0; }

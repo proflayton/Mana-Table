@@ -14,21 +14,22 @@ internal static class TargetRestrictionPresentationChecks
 {
     internal static void Run(string profile, Action<bool, string> check)
     {
-        foreach (var size in new[] { new Point(1000, 740), new Point(1540, 980) }) Journey(profile, size, check);
+        foreach (var size in new[] { new Point(1000, 740), new Point(1540, 980) })
+        foreach (float textScale in new[] { 1f, 1.3f }) Journey(profile, size, textScale, check);
     }
 
-    private static void Journey(string profile, Point size, Action<bool, string> check)
+    private static void Journey(string profile, Point size, float textScale, Action<bool, string> check)
     {
-        string path = Path.Combine(profile, "target-restriction-" + size.X); Directory.CreateDirectory(path);
-        new PlayPreferences { Automatic = false, ReducedMotion = true, Sounds = false }.Save(path);
+        string path = Path.Combine(profile, "target-restriction-" + size.X + "-" + textScale); Directory.CreateDirectory(path);
+        new PlayPreferences { Automatic = false, ReducedMotion = true, Sounds = false, TextScale = textScale }.Save(path);
         var engine = new InteractionScenarioEngine(); engine.Present(TargetRestrictionWireChecks.Decode(TargetRestrictionWireChecks.Wire()));
         using var run = new PresentationRun(TestTableServices.For(engine), path, engine.State, size);
         run.EnableLiveTableStudy();
         PresentationFrame frame = null!;
-        void Tick(Point? at = null, ButtonState left = ButtonState.Released, Keys? key = null)
+        void Tick(Point? at = null, ButtonState left = ButtonState.Released, Keys? key = null, ButtonState right = ButtonState.Released)
         {
             var physical = RenderViewport.Fit(size, run.View.DesignHeight).ToPhysical((at ?? new Point(-100, -100)).ToVector2() + new Vector2(.5f));
-            frame = run.Tick(TimeSpan.FromSeconds(.05), new((int)physical.X, (int)physical.Y, 0, left, default, default, default, default),
+            frame = run.Tick(TimeSpan.FromSeconds(.05), new((int)physical.X, (int)physical.Y, 0, left, default, right, default, default),
                 key is { } pressed ? new(pressed) : new());
         }
         Point CardPoint(string id)
@@ -47,7 +48,8 @@ internal static class TargetRestrictionPresentationChecks
         }
         void Click(Point point) { Tick(point, ButtonState.Pressed); Tick(point); Tick(point); }
         void Present(GameSnapshot state) { engine.Present(state); run.QueueObservation(engine.State); Tick(); Tick(); }
-        string Text() => string.Join(" ", frame.Observe().Text.Select(item => item.Value));
+        string Text() => string.Join(" ", string.Join(" ", frame.Observe().Text.Select(item => item.Value))
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
         bool Popup() => frame.Hits.Any(hit => hit.Id == "target-restriction-help");
         Tick(); Tick();
         var original = engine.State;
@@ -71,9 +73,11 @@ internal static class TargetRestrictionPresentationChecks
         check(Popup() && frame.Hits.Single(hit => hit.Id == "target-restriction-help").Bounds == bubble.Bounds && engine.Replies.Count == 0,
             size.X + "px: moving into the bounded read-only explanation preserves it without flicker or a click-through command");
         Click(CardPoint("omnath"));
-        check(run.View.Overlay == "inspect" && engine.Replies.Count == 0
-                && Text().Contains("Shroud", StringComparison.Ordinal) && Text().Contains("Lightning Greaves", StringComparison.Ordinal),
-            size.X + "px: clicking a blocked card still opens its existing card inspector with the current reason, while never selecting it");
+        check(frame.Cards.Any(card => card.Card.VisualId == "omnath" && card.Focused) && engine.Replies.Count == 0
+                && !frame.Hits.Any(hit => hit.Id == "read-card-action"),
+            size.X + "px: clicking a blocked card reads its current face and restriction without offering Target or selecting it");
+        check(Text().Contains("Shroud", StringComparison.Ordinal) && Text().Contains("Lightning Greaves", StringComparison.Ordinal),
+            size.X + "px at text scale " + textScale + ": the blocked reader keeps the current restriction and its public source readable");
         Tick(key: Keys.Escape); Tick(); Tick();
         Tick(CardPoint("omnath"));
         var retiredBubble = frame.Hits.Single(hit => hit.Id == "target-restriction-help").Bounds.Center;
@@ -83,8 +87,29 @@ internal static class TargetRestrictionPresentationChecks
         check(!Popup() && !Text().Contains("From Lightning Greaves", StringComparison.Ordinal) && engine.Replies.Count == 0,
             size.X + "px: replacing the current target input revokes its old hover explanation even while the pointer remains over its previous bubble");
         current = run.View.Match!;
-        var legalKey = current.Players[1].Zone("Battlefield").Cards.Single().Key;
+        var legalPoint = CardPoint("legal-target");
+        Tick(legalPoint, right: ButtonState.Pressed); Tick(legalPoint); Tick(legalPoint);
+        check(frame.Cards.Any(card => card.Card.VisualId == "legal-target" && card.Focused)
+                && engine.Replies.Count == 0 && run.View.Match?.Decision?.Id == current.Decision?.Id,
+            size.X + "px: right-clicking a legal target opens its reader without choosing the target or changing the current prompt");
+        Tick(key: Keys.Escape); Tick(); Tick();
         Click(CardPoint("legal-target"));
+        check(engine.Replies.Count == 0 && frame.Cards.Any(card => card.Card.VisualId == "legal-target" && card.Focused)
+                && frame.Hits.Any(hit => hit.Id == "read-card-action") && Text().Contains("Target", StringComparison.Ordinal),
+            size.X + "px: clicking a legal target reads the current face and offers Target without answering the prompt");
+        run.QueueObservation(engine.State); Tick(); Tick();
+        check(engine.Replies.Count == 0 && frame.Cards.Any(card => card.Card.VisualId == "legal-target" && card.Focused),
+            size.X + "px: an unchanged observation preserves the reader and uncommitted target prompt");
+        Present(current with { Players = current.Players.Select(player => player with { Zones = player.Zones.Select(zone => zone with {
+            Cards = zone.Cards.Select(card => card.VisualId == "legal-target" ? card with { FaceDown = true, Name = "Face-down card", Selectable = false } : card).ToImmutableArray()
+        }).ToImmutableArray() }).ToImmutableArray() });
+        check(engine.Replies.Count == 0 && !frame.Cards.Any(card => card.Card.VisualId == "legal-target" && card.Focused)
+                && !frame.Hits.Any(hit => hit.Id == "read-card-action"),
+            size.X + "px: losing the authorized target face closes its reader and removes the Target action");
+        Present(current); Click(CardPoint("legal-target"));
+        current = run.View.Match!;
+        var legalKey = current.Players[1].Zone("Battlefield").Cards.Single().Key;
+        Click(frame.Hits.Single(hit => hit.Id == "read-card-action").Bounds.Center);
         for (int index = 0; index < 20 && engine.Replies.Count == 0; index++) { Tick(); Thread.Yield(); }
         check(engine.Replies is [SelectCard selected] && selected.Card == legalKey
                 && selected.GameId == current.Id && selected.DecisionId == current.Decision!.Id,

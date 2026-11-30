@@ -91,6 +91,10 @@ internal static class SemanticCommandPresentationChecks
                 && !frame.Hits.Any(hit => hit.Id == "confirm"),
                 "PayMana spends the floating resource and hands control to a mandatory target instead of passing priority at " + viewport);
             ClickCard(InteractionPort.TargetId);
+            Wait(() => frame.Hits.Any(hit => hit.Id == "read-card-action"), "07-read-target");
+            check(provider.Commands.Last() is PayMana,
+                "Reading a legal target preserves the required prompt without selecting it at " + viewport);
+            Click("read-card-action");
             Wait(() => !view.Busy && view.Match?.Stack.Length == 1, "07-pending-priority");
             check(provider.Commands.Last() is SelectCard && view.Match!.Stack.Single().Effect?.Amount == 3,
                 "The target gesture selects the current occurrence and retains the provider's pending base amount at " + viewport);

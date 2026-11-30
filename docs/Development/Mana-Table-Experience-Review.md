@@ -1873,6 +1873,9 @@ must also preserve the better output when both modes tap the same permanent.
    art and current characteristics; inspection preserves a recognizable full card
    with complete rules and authoritative live state.
    Keep the battlefield context. Reading is noncommitting; hand play uses the card itself.
+   Targeting follows the player's requested two-step gesture: click a visible
+   card to read it, then choose Target beside that card. Inspection must preserve
+   the required prompt, current legality and any already selected targets.
    Concrete engine actions belong beside their source, with quieter alternatives
    for routine gestures. A live card face can integrate changed characteristics;
    replacing it with a cropped illustration, generic prose panel and rules pages

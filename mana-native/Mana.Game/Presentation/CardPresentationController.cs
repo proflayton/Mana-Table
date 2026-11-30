@@ -54,7 +54,7 @@ internal sealed class CardPresentationController
         // A reader survives pointer movement, but never lost visibility or a
         // required compact interaction. Reconciliation uses the current snapshot.
         if (pinnedId != null && (current.Dragging || leavingOpeningHand || Pinned is not { } pinned
-            || current.CompactDecision && !current.CanBrowseHandSelection(pinned) && !current.CanBrowsePublicCollection(pinned) || !current.CanRetainPinned(pinned))) {
+            || current.CompactDecision && !current.CanBrowseCompactSelection(pinned) || !current.CanRetainPinned(pinned))) {
             string oldId = pinnedId;
             bool relocated = current.State != null && CardViews.Located(current.State).Any(item =>
                 !item.Card.FaceDown && CardViews.Identity(item.Card) == oldId && item.Zone != pinnedZone);
@@ -114,7 +114,7 @@ internal sealed class CardPresentationController
         var target = focused ? readerTarget!.Value : revealPlay ? PlayRevealPose : request.Rest;
         Vector2? entrance = request.Entrance is { } start && useBoardMotion ? view.Inverse(start) : request.Entrance;
         var pose = rebaseFrame ? motion.Hold(request.Id, target)
-            : request.DirectPlacement ? motion.Hold(request.Id, request.Rest)
+            : request.DirectPlacement && !focused ? motion.Hold(request.Id, request.Rest)
             : collapse ? motion.Hold(request.Id, focused ? rest : request.Rest)
             : motion.Place(request.Id, target, entrance, request.EntranceDelay);
         if (useBoardMotion) pose = view.Apply(pose);
