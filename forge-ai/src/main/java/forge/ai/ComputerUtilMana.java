@@ -711,6 +711,13 @@ public class ComputerUtilMana {
             applyOwnManaConvert(manapool, ai, sa, effect);
         }
 
+        var filterPlan = FilterManaPayment.find(cost, sa, ai);
+        if (filterPlan != null) {
+            if (test) FilterManaPayment.previewPaid(filterPlan, cost, ai);
+            else if (!FilterManaPayment.execute(filterPlan, cost, sa, ai, effect)) return null;
+            return filterPlan.abilities();
+        }
+
         // not worth checking if it makes sense to not spend floating first
         if (manapool.payManaCostFromPool(cost, sa, test, manaSpentToPay)) {
             CostPayment.handleOfferings(sa, test, cost.isPaid());
@@ -786,6 +793,7 @@ public class ComputerUtilMana {
 
             final boolean ordinaryOrder = !hasConverge && !sa.hasParam("AIManaPref") && !sa.getHostCard().hasSVar("AIManaPref");
             if (ordinaryOrder) {
+                saList = exactFinalGenericSourceFirst(saList, cost, sa);
                 saList = sparingSourcesFirst(saList, sourcesForShards, sa, ai);
                 if (toPay == ManaCostShard.GENERIC) {
                     saList = requiredSourcesFirst(saList, cost, sa);
@@ -982,6 +990,41 @@ public class ComputerUtilMana {
     }
 
     // a source adding several mana that is needed either way goes first, so nothing else is tapped beside it for no reason
+    /** Preserve a bundled producer when a safe single-mana source pays the final
+     * generic unit with the same number of activations. Only promote a pure tap
+     * source ahead of another pure tap source; creatures, consumable resources,
+     * filters and mana/tap side effects keep their existing priority. Subsequent
+     * held-colour and tap-damage ordering can still override this preference. */
+    private static Collection<SpellAbility> exactFinalGenericSourceFirst(final Collection<SpellAbility> candidates,
+            final ManaCostBeingPaid cost, final SpellAbility paidFor) {
+        if (candidates.size() < 2 || cost.getGenericManaAmount() != 1 || cost.getConvertedManaCost() != 1) {
+            return candidates;
+        }
+        final SpellAbility first = candidates.iterator().next();
+        final Integer firstOutput = ManaSourceFacts.comparableTapOutput(first);
+        if (first.getHostCard().isCreature() || !ManaSourceFacts.simpleTapSourceIsStable(first)
+                || firstOutput == null || firstOutput <= 1) {
+            return candidates;
+        }
+        for (final SpellAbility candidate : candidates) {
+            final Integer output = ManaSourceFacts.comparableTapOutput(candidate);
+            if (candidate.getHostCard().equals(first.getHostCard()) || candidate.getHostCard().isCreature()
+                    || output == null || output != 1
+                    || !ManaSourceFacts.simpleTapSourceIsStable(candidate)) {
+                continue;
+            }
+            // Tapping the same permanent spends the same resource either way:
+            // do not suppress a better mode merely to leave less floating.
+            if (candidates.stream().anyMatch(other -> other.getHostCard().equals(candidate.getHostCard())
+                    && ManaSourceFacts.comparableTapOutput(other) != null && ManaSourceFacts.comparableTapOutput(other) > 1)) continue;
+            final List<SpellAbility> ordered = new ArrayList<>(candidates);
+            ordered.remove(candidate);
+            ordered.add(0, candidate);
+            return ordered;
+        }
+        return candidates;
+    }
+
     private static Collection<SpellAbility> requiredSourcesFirst(final Collection<SpellAbility> shardProducers, final ManaCostBeingPaid cost, final SpellAbility sa) {
         final int generic = cost.getGenericManaAmount();
         if (generic < 2) {

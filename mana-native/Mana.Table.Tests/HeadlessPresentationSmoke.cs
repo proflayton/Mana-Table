@@ -33,6 +33,7 @@ internal static partial class HeadlessPresentationSmoke
         try {
             if (group != null) {
                 if (group == "startup-playback") StartupPlaybackChecks.Run(profile, Check);
+                else if (group == "milling") { MillPresentationChecks.Run(Check); MillPresentationChecks.RunPresentation(profile, Check); }
                 else if (group == "attachment-capabilities") AttachmentCapabilityWireChecks.Run(Check);
                 else if (group == "attachment-owned") AttachmentOwnedChecks.RunPinned(profile, Check);
                 else if (group == "ai-experiments") {
@@ -59,10 +60,12 @@ internal static partial class HeadlessPresentationSmoke
                 else if (group == "departed-defender") CheckDepartedDefender(profile, Check, trace, performance);
                 else if (group == "priority-notifications") PriorityNotificationChecks.Run(profile, Check);
                 else if (group == "priority-abilities") CheckPriorityAbilityPreferences(profile, Check, trace, performance);
+                else if (group == "numeric-amounts") TypedAmountChecks.Run(profile, Check);
                 else if (group == "target-restrictions") {
                     TargetRestrictionWireChecks.Run(Check);
                     TargetRestrictionPresentationChecks.Run(profile, Check);
                 }
+                else if (group == "trigger-batch") TriggerBatchPresentationChecks.Run(profile, Check);
                 else if (group == "match-header") MatchHeaderInteractionChecks.Run(profile, Check);
                 else if (group == "cooperative-lobby") CooperativeLobbyInteractionChecks.Run(profile, Check);
                 else if (group == "cooperative-opening") CooperativeOpeningChecks.Run(Check);
@@ -229,6 +232,7 @@ internal static partial class HeadlessPresentationSmoke
             CheckPlayAffordability(profile, Check, trace, performance);
             CheckQuickMana(profile, Check, trace, performance);
             CheckTablePresence(profile, Check);
+            MillPresentationChecks.RunPresentation(profile, Check);
             CheckTableChoices(profile, Check);
             TablePresenceWireChecks.RunAsync(profile, Check).GetAwaiter().GetResult();
             PolledMixedLobbyEngineJourney.CheckPresencePreparation(Check);
@@ -239,6 +243,7 @@ internal static partial class HeadlessPresentationSmoke
             CheckDepartedDefender(profile, Check, trace, performance);
             CheckStackArrival(profile, Check, trace, performance);
             DrawTriggersSmoke.RunHeadless(profile, Check);
+            TriggerBatchPresentationChecks.Run(profile, Check);
             FiniteResolutionPresentationChecks.Run(profile, Check);
             OptionalPaymentPresentationChecks.Run(profile, Check);
             CombatGroupPresentationChecks.Run(profile, Check);
@@ -265,6 +270,7 @@ internal static partial class HeadlessPresentationSmoke
             AttachmentStackChecks.Run(profile, Check);
             PendingEffectPresentationChecks.Run(profile, Check);
             TargetRestrictionPresentationChecks.Run(profile, Check);
+            TypedAmountChecks.Run(profile, Check);
             StackCombatLayoutChecks.Run(profile, Check);
             CardPlayChecks.RunPresentation(profile, Check);
             ImpactFeedbackChecks.RunPresentation(profile, Check);

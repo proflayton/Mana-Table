@@ -23,13 +23,11 @@ internal sealed partial class TableApplication
         textFocus = false;
     }
 
-    private void OpenAllocationRecipient(int index, bool edit = false)
+    private void OpenAllocationRecipient(int index)
     {
         if (decisions.Allocation is not { } allocation || index < 0 || index >= allocation.Payload.Recipients.Length) return;
-        allocation.Inspection = new AllocationRecipientInspection(index, allocation.Payload.Recipients[index].Id) {
-            Editing = edit, Text = allocation.Amounts[index].ToString()
-        };
-        textFocus = edit; decisions.Filtering = false;
+        allocation.Inspection = new AllocationRecipientInspection(index, allocation.Payload.Recipients[index].Id);
+        textFocus = false; decisions.Filtering = false;
     }
 
     private bool InspectAllocationAtPointer()
@@ -37,7 +35,7 @@ internal sealed partial class TableApplication
         if (!DecisionModal || match?.Decision?.Payload is not AllocationPayload) return false;
         if (HitAt(pointer) is { } hit && CurrentHit(hit)) {
             if (hit.Intent is MatchIntent.OpenAllocationSource) { OpenAllocationSource(); return true; }
-            if (hit.Intent is MatchIntent.OpenAllocationRecipient open) { OpenAllocationRecipient(open.Index, open.Edit); return true; }
+            if (hit.Intent is MatchIntent.OpenAllocationRecipient open) { OpenAllocationRecipient(open.Index); return true; }
         }
         return false;
     }
@@ -60,7 +58,11 @@ internal sealed partial class TableApplication
         if (d.Recipients.Length == 0) canvas.Text("The engine has not supplied any recipients.", 220, 400, Muted, .9f, 1130, 2);
         canvas.Line(new(201, 788), new(1398, 788), Muted * .25f);
         string? problem = AllocationGuide.Problem(d, decisions.Allocations);
-        canvas.Text(problem ?? "All assigned. Confirm when you are ready.", 204, 795, problem == null ? ActionAccent : Gold, .67f, 1180, 2, true);
+        if (!decisions.AllocationInputValid && decisions.Allocation?.Input is { } input)
+            problem = $"Enter a whole number from {AllocationGuide.Minimum(d, input.Index)} to {AllocationGuide.Maximum(d, input.Index)}.";
+        string hint = decisions.Allocation?.Input != null ? "Enter applies · Tab next · Esc cancels." : "Click an amount to type.";
+        canvas.Text((problem ?? "All assigned. Confirm when you are ready.") + "  " + hint, 204, 795,
+            problem == null ? ActionAccent : Gold, .67f, 1180, 2, true);
         Button("alloc-prev", "‹", 202, 834, 44, new MatchIntent.SetPage(MatchPage.Choice, page - 1), page > 0, height: 34);
         Button("alloc-next", "›", 255, 834, 44, new MatchIntent.SetPage(MatchPage.Choice, page + 1), (page + 1) * capacity < d.Recipients.Length, height: 34);
         canvas.Text($"{page + 1} / {Math.Max(1, (d.Recipients.Length + capacity - 1) / capacity)} · {d.Recipients.Length} recipients", 315, 842, Muted, .65f, 280, 1);
@@ -136,9 +138,11 @@ internal sealed partial class TableApplication
         if (AllocationGuide.ThresholdLabel(d, choice).Length > 0 && choice.Lethal is { } required)
             Button("alloc-required:" + index, "Required " + required, x + 231, y + 114, 140,
                 new MatchIntent.SetAllocation(index, required), !busy && required >= minimum && required <= maximum && value != required, height: 26);
-        Button("amount-less:" + index, "−", x + 385, y + 111, 39, new MatchIntent.AdjustAllocation(index, -1), !busy && value > minimum, height: 29);
-        Button("alloc-set:" + index, value.ToString(), x + 430, y + 111, 97, new MatchIntent.OpenAllocationRecipient(index, true), !busy, value > 0, 29);
-        Button("amount-more:" + index, "+", x + 533, y + 111, 39, new MatchIntent.AdjustAllocation(index, 1), !busy && value < maximum && remaining > 0, height: 29);
+        var editing = decisions.Allocation?.Input is { } active && active.Index == index ? active.Number : null;
+        if (editing == null) Button("amount-less:" + index, "−", x + 385, y + 111, 39, new MatchIntent.AdjustAllocation(index, -1), !busy && value > minimum, height: 29);
+        DrawNumericInput("alloc-set:" + index, value.ToString(), editing,
+            new(x + (editing == null ? 430 : 385), y + 111, editing == null ? 97 : 187, 29), new MatchIntent.BeginAllocationInput(index), value > 0);
+        if (editing == null) Button("amount-more:" + index, "+", x + 533, y + 111, 39, new MatchIntent.AdjustAllocation(index, 1), !busy && value < maximum && remaining > 0, height: 29);
     }
 
     private void AllocationArtHit(string id, Card card, Pose pose, UiIntent inspect, Rectangle? caption = null)
@@ -178,10 +182,11 @@ internal sealed partial class TableApplication
             int minimum = AllocationGuide.Minimum(d, index), maximum = AllocationGuide.Maximum(d, index);
             string threshold = AllocationGuide.ThresholdLabel(d, choice);
             canvas.Text($"Assign {AllocationGuide.Unit(d)} · Range {minimum}–{maximum}" + (threshold.Length > 0 ? " · " + threshold : ""), 651, 683, Gold, .69f, 715, 2);
-            Button("alloc-input", recipient.Editing ? decisions.Input.Length == 0 ? "Type amount…" : decisions.Input : decisions.Allocations[index].ToString(), 651, 737, 265, new MatchIntent.BeginAllocationInput(index), !busy, recipient.Editing, 45);
-            bool valid = int.TryParse(decisions.Input, out int amount) && amount >= minimum && amount <= maximum;
-            Button("alloc-apply", "Set amount", 932, 737, 206, new MatchIntent.ApplyAllocationInput(index), !busy && recipient.Editing && valid, true, 45);
-            if (recipient.Editing && !valid) canvas.Text($"Enter a whole number from {minimum} to {maximum}.", 651, 792, Red, .68f, 714, 2);
+            var editing = decisions.Allocation?.Input is { } active && active.Index == index ? active.Number : null;
+            DrawNumericInput("alloc-input", decisions.Allocations[index].ToString(), editing, new(651, 737, 265, 45), new MatchIntent.BeginAllocationInput(index));
+            bool valid = decisions.AllocationInputValid;
+            Button("alloc-apply", "Set amount", 932, 737, 206, new MatchIntent.ApplyAllocationInput(index), !busy && editing != null && valid, true, 45);
+            if (editing != null && !valid) canvas.Text($"Enter a whole number from {minimum} to {maximum}.", 651, 792, Red, .68f, 714, 2);
             else canvas.Text($"Draft: {decisions.Allocations[index]} · {d.Amount - AllocationGuide.Total(decisions.Allocations)} remaining overall. The assignment is not submitted here.", 651, 792, Muted, .66f, 714, 2);
         }
         Button("alloc-back", "Back to assignment", 267, 818, 330, new MatchIntent.CloseAllocation(), accent: true, height: 43);

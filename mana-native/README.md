@@ -32,6 +32,19 @@ definitions and live characteristics remain authoritative engine state.
 
 ## Table interaction and state
 
+Click an assignment amount to type it directly in its recipient row. The current
+value is selected for replacement; counters and divided combat/noncombat damage
+share this entry. Totals update while editing. Enter finishes that field,
+Tab/Shift+Tab move between recipients (including across pages), and Escape
+restores its previous amount. **Confirm assignment** submits the complete legal
+distribution. Invalid fields cannot be submitted. Clicking another control
+retains a valid edit or restores the previous amount if the field is invalid.
+
+X and other number prompts use the same editor: click the value, type, then
+press Enter or Confirm. Ctrl+A, paste, Backspace/Delete and cursor movement are
+supported. The engine supplies the permitted range; typing never clamps a value
+or bypasses allocation constraints.
+
 Source candidate after 0.2.317: History opens one play with its full source name,
 current disclosed card and measured costs/results. Previous/Next play or the
 left/right keys navigate; Home returns to newest. Incoming plays preserve the
@@ -57,8 +70,12 @@ inside the former reader area after leaving its original hand slot. Corner marks
 show the legal region and the held card lights on a legal drop. Escape or
 right-click cancels. An available hand land's secondary Play land shortcut uses
 quiet text with hover feedback.
-Required selections, mana payment and combat retain their direct clicks and
-compact faces. Right-click inspects a currently visible face without choosing it.
+While choosing a spell or ability's targets, click a visible card to read it,
+then choose **Target** beside the enlarged card. Reading sends no selection;
+illegal targets remain readable with their current restriction and no Target
+action. A selected target offers **Deselect**. Player targets, mana payment and
+combat retain their direct clicks. Right-click also reads a currently visible
+face without choosing it. Escape closes the reader and returns to the same prompt.
 Source candidate after 0.2.420: while another player considers an attack, block
 or target from an explicitly public battlefield/stack source, a seat-colored rim
 and seat number identify their selected source. A thin dashed line with a hollow

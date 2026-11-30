@@ -14,6 +14,7 @@ internal static partial class HeadlessPresentationSmoke
     private static void CheckManaPoolPaymentClarity(string profile, Action<bool, string> check,
         List<object> trace, List<object> performance)
     {
+        CheckAdjustedCostPreview(profile, check, trace, performance);
         CheckManaPoolPreviewClarity(profile, check, trace, performance);
         CheckManaReadingLifecycle(profile, check, trace, performance);
         const string excluded = "Not usable for the remaining cost";

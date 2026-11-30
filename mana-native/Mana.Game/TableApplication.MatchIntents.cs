@@ -8,6 +8,8 @@ internal sealed partial class TableApplication
 {
     private void HandleMatchIntent(MatchIntent intent)
     {
+        if (decisions.Allocation?.Input != null && intent is not (MatchIntent.BeginAllocationInput
+            or MatchIntent.ApplyAllocationInput or MatchIntent.ConfirmAllocation or MatchIntent.ViewBattlefield)) EndNumericInput();
         switch (intent) {
             case MatchIntent.OpenHistory: OpenHistory(); break;
             case MatchIntent.OpenView open:
@@ -81,12 +83,15 @@ internal sealed partial class TableApplication
                 Send(new ChooseOptions(match.Id, decision.Id, [choice.Index])); break;
             case MatchIntent.ChooseAbility choice when match?.Decision is { } decision && decision.Payload is AbilityChoicePayload:
                 SubmitAbilityChoice(match, decision, choice.Index); break;
-            case MatchIntent.FocusInput input: textFocus = true; decisions.Filtering = input.Filter; break;
-            case MatchIntent.AdjustNumber step: decisions.AdjustNumber(step.Delta); break;
+            case MatchIntent.FocusInput input:
+                textFocus = true; decisions.Filtering = input.Filter;
+                if (!input.Filter) decisions.NumericInput?.Begin();
+                break;
+            case MatchIntent.AdjustNumber step: textFocus = false; decisions.AdjustNumber(step.Delta); break;
             case MatchIntent.ConfirmValue when match?.Decision != null:
                 textFocus = false; Send(DecisionCommands.Value(match, decisions.Input)); break;
             case MatchIntent.OpenAllocationSource: OpenAllocationSource(); break;
-            case MatchIntent.OpenAllocationRecipient open: OpenAllocationRecipient(open.Index, open.Edit); break;
+            case MatchIntent.OpenAllocationRecipient open: OpenAllocationRecipient(open.Index); break;
             case MatchIntent.CloseAllocation: CloseAllocationDetail(); break;
             case MatchIntent.ResetAllocation when match != null: decisions.ResetAllocation(match); break;
             case MatchIntent.ConfirmAllocation when match != null && decisions.AllocationReply(match) is { } reply: Send(reply); break;
@@ -94,9 +99,9 @@ internal sealed partial class TableApplication
             case MatchIntent.AdjustAllocation adjust when match != null: decisions.AdjustAllocation(match, adjust.Index, adjust.Delta); break;
             case MatchIntent.AssignRemaining fill when match != null: decisions.AssignRemaining(match, fill.Index); break;
             case MatchIntent.BeginAllocationInput edit when edit.Index >= 0 && edit.Index < decisions.Allocations.Count:
-                OpenAllocationRecipient(edit.Index, true); break;
-            case MatchIntent.ApplyAllocationInput edit when match != null && int.TryParse(decisions.Input, out int amount)
-                && decisions.SetAllocation(match, edit.Index, amount): CloseAllocationDetail(); break;
+                BeginAllocationInput(edit.Index); break;
+            case MatchIntent.ApplyAllocationInput edit when decisions.Allocation?.Input?.Index == edit.Index && decisions.AllocationInputValid:
+                EndNumericInput(); CloseAllocationDetail(); break;
             case MatchIntent.SetCombatView view: combatCandidates = view.Candidates; combatPage = 0; break;
             case MatchIntent.SelectCombatant choice when match != null && CombatGuide.Find(match, choice.Id) is { } card && CombatGuide.CanSelect(match, card):
                 selectedCombat = choice.Id; overlay = ""; break;

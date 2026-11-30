@@ -207,8 +207,8 @@ internal sealed partial class CardReadingSmoke
             "Actual " + phase + " stack, measured combat readout and response/control paint including Panel shadows remain separate and physically reachable");
         foreach (var control in controls) {
             string label = control.Id switch {
-                "confirm" => view.DecisionDock!.ActionLabel,
-                "stack-resolution-arm" => "Resolve these",
+                "confirm" => view.Hits.Any(hit => hit.Id == "stack-resolution-arm") ? "Resolve one" : view.DecisionDock!.ActionLabel,
+                "stack-resolution-arm" => "Resolve all " + view.Match!.Stack.Length,
                 "stack-resolution-stop" => "Take control",
                 _ => "Combat"
             };

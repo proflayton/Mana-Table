@@ -70,6 +70,9 @@ internal static class Program
         testRun |= args.Contains("--smoke-audio-settings");
         testRun |= args.Contains("--capture-deck-workspace");
         testRun |= args.Contains("--capture-large-table");
+        testRun |= args.Contains("--capture-mill-animation");
+        testRun |= args.Contains("--profile-game-time");
+        testRun |= args.Contains("--capture-typed-amounts");
         var profile = Arg("--profile") ?? (testRun
             ? Path.Combine(Path.GetTempPath(), "ManaTableNative-tests", Guid.NewGuid().ToString())
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ManaTableNative"));
@@ -91,7 +94,9 @@ internal static class Program
             if (args.Contains("--smoke-headless-priority-flow")) { PriorityFlowSmoke.RunHeadless(profile); return 0; }
             Microsoft.Xna.Framework.Point? size = null;
             if (Arg("--size")?.Split('x') is { Length: 2 } dimensions && int.TryParse(dimensions[0], out int width) && int.TryParse(dimensions[1], out int height)) size = new(Math.Clamp(width, 800, 3840), Math.Clamp(height, 450, 2160));
-            if (args.Contains("--capture-large-table")) { LargeTableCapture.Run(profile, size, Arg("--art-cache"), Arg("--capture-view") ?? "table", args.Contains("--fixture-art")); return 0; }
+            if (args.Contains("--capture-large-table")) { LargeTableCapture.Run(profile, size, Arg("--art-cache"), Arg("--capture-view") ?? "table", args.Contains("--fixture-art"), args.Contains("--enlarged-text")); return 0; }
+            if (args.Contains("--capture-mill-animation")) { MillAnimationCapture.Run(profile, size, Arg("--art-cache"), args.Contains("--reduced-motion")); return 0; }
+            if (args.Contains("--capture-typed-amounts")) { TypedAmountCapture.Run(profile, size, Arg("--art-cache"), args.Contains("--enlarged-text")); return 0; }
             if (args.Contains("--smoke-updates")) { UpdateSmoke.Run(profile, size); return 0; }
             if (args.Contains("--smoke-cluttered-changes")) { ClutteredChangesSmoke.Run(profile, size); return 0; }
             if (args.Contains("--smoke-priority-flow")) { PriorityFlowSmoke.Run(profile, size); return 0; }
@@ -192,6 +197,7 @@ internal static class Program
             var backend = Arg("--engine") ?? "forge";
             if (backend != "forge") throw new NotSupportedException($"Engine '{backend}' is not installed. Available: forge.");
             var paths = new ForgePaths(Path.Combine(bundle, "runtime", "bin", "java.exe"), Arg("--engine-jar") ?? Path.Combine(bundle, "forge-engine.jar"), Path.Combine(bundle, "forge-res"), profile);
+            if (args.Contains("--profile-game-time")) { GameTimeProfile.RunAsync(paths, args.Contains("--game-time-unpaced")).GetAwaiter().GetResult(); return 0; }
             if (args.Contains("--ai-library-acquisition-journey")) {
                 AiLibraryAcquisitionJourney.RunStandaloneAsync(paths, Arg("--fixture-mode") ?? "bundle",
                     Arg("--production-engine-jar"), Arg("--source-revision"), Arg("--source-manifest")).GetAwaiter().GetResult(); return 0;
@@ -228,7 +234,7 @@ internal static class Program
             }
             if (args.Contains("--smoke-ai-repeated-cadence")) {
                 AiRepeatedCadenceEngineJourney.RunStandaloneAsync(paths, Arg("--production-engine-jar")
-                    ?? throw new ArgumentException("The cadence journey requires its real production engine dependency.")).GetAwaiter().GetResult();
+                    ?? throw new ArgumentException("The cadence journey requires its real production engine dependency."), args.Contains("--tribute-batch")).GetAwaiter().GetResult();
                 return 0;
             }
             if (args.Contains("--smoke-priority-responses")) {

@@ -52,6 +52,11 @@ public sealed class TimedAiHostPacing(TimeSpan duration, TimeProvider? clock = n
                 && before.Progress.ActivePlayerId == item.ActivePlayerId && before.Cohort?.Continue(item.Resolution) == true;
             bool announcement = publicTableChanged || changed && !baseline
                 && AiResolutionCadence.AnnouncementChanged(before!.Progress.Resolution, item.Resolution);
+            // Phase/turn bookkeeping still retires the response cohort, but
+            // does not start another reading clock for a quiet table.
+            if (!baseline && before!.Progress.PublicActionId == item.PublicActionId
+                && before.Progress.RestorationVersion == item.RestorationVersion
+                && AiResolutionCadence.RoutineProgressOnly(before.Progress.Resolution, item.Resolution)) announcement = false;
             bool startBeat = announcement && !capturedProgress;
             // A guard-only change retires the cohort without restarting its
             // timer or recapturing the same queue on the next unchanged poll.

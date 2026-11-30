@@ -33,6 +33,12 @@ internal sealed record CardPresentationContext(GameSnapshot? State, string Scope
 
     public Card? ChoiceFace(int slot) => Reading.ChoiceFace(State, slot);
 
+    public bool CanBrowseTargetSelection(PresentedCard entry) => entry.ChoiceSlot < 0
+        && Reading.Allows(DecisionReading.TargetSelectionInspection);
+
+    public bool CanBrowseCompactSelection(PresentedCard entry) => CanBrowseHandSelection(entry)
+        || CanBrowsePublicCollection(entry) || CanBrowseTargetSelection(entry);
+
     public bool CanBrowsePublicCollection(PresentedCard entry) => PublicCollection is { } zone
         && entry.ChoiceSlot < 0 && entry.Request.Owner == zone.PlayerId && entry.Zone == zone.ZoneName
         && State?.Players.FirstOrDefault(player => player.Id == zone.PlayerId)?.Zone(zone.ZoneName).Cards
@@ -40,10 +46,10 @@ internal sealed record CardPresentationContext(GameSnapshot? State, string Scope
 
     public bool InspectOnClick(PresentedCard entry)
     {
-        if (!CanRead(entry) || Dragging || CompactDecision && !CanBrowseHandSelection(entry) && !CanBrowsePublicCollection(entry)) return false;
+        if (!CanRead(entry) || Dragging || CompactDecision && !CanBrowseCompactSelection(entry)) return false;
         if (entry.ChoiceSlot >= 0) return Reading.Allows(DecisionReading.RevealInspection);
         return !OverlayOpen && (Reading.Allows(DecisionReading.TableInspection) || CanBrowseOpeningHand(entry)
-            || CanBrowseHandSelection(entry) || CanBrowseDecisionSource(entry) || CanBrowsePublicCollection(entry));
+            || CanBrowseCompactSelection(entry) || CanBrowseDecisionSource(entry));
     }
 
     public bool CanRead(PresentedCard entry)
@@ -64,7 +70,7 @@ internal sealed record CardPresentationContext(GameSnapshot? State, string Scope
     // action admission through an overlay. Callers supply only their pinned face.
     public bool CanRetainPinned(PresentedCard entry) => CanRead(entry)
         || PassivePinnedReading && !Dragging && entry.ChoiceSlot < 0
-            && (!CompactDecision || CanBrowseHandSelection(entry) || CanBrowsePublicCollection(entry))
+            && (!CompactDecision || CanBrowseCompactSelection(entry))
             && (this with { OverlayOpen = false }).CanRead(entry);
 
     // A historical source/choice face is not a live card location. Real readers

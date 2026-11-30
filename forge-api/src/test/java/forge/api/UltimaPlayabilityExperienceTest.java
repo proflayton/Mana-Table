@@ -66,7 +66,7 @@ public class UltimaPlayabilityExperienceTest {
             var cast = casts.get(0);
             var preview = cast.getAsJsonObject("costPreview");
             assertNotNull(preview);
-            assertEquals(text(preview, "manaCostKnowledge"), "Unknown", "The nominal preview does not certify an adjusted payment");
+            assertEquals(text(preview, "manaCostKnowledge"), "Known", "The current choice-free offer includes mana adjustments");
             var costs = preview.getAsJsonArray("costs").asList().stream().map(value -> value.getAsJsonObject())
                     .filter(cost -> text(cost, "kind").equals("Mana")).toList();
             assertEquals(costs.size(), 1);

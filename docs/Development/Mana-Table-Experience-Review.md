@@ -1,5 +1,129 @@
 # Review the Mana Table experience
 
+## Milling follows the cards: source candidate
+
+**Player report: missing movement; replacement human review pending.** The player
+asked to see the cards being milled into the graveyard. Their earlier Icetill
+Explorer/Elven Chorus report also made the library-to-graveyard relationship
+important: a public card's settled zone must be distinguishable from its former
+library-top location.
+
+Reference arrangement: the [Arena graveyard capture](https://steamuserimages-a.akamaihd.net/ugc/2425840210370129478/12B05629F57967FB80B3196BFE0466638CD409BE/)
+already used in the public-pile review shows actual overlapping card faces in a
+named player's graveyard. This still establishes the physical collection and
+readable identity, not mill-animation timing. Arena's [2024.39 developer notes](https://mtgarena-support.wizards.com/hc/en-us/articles/28955866497940-Patch-Notes-2024-39-00)
+also describe bundling a large sacrifice-for-mana animation so it plays faster.
+That is a different action; the inferred adaptation here is to preserve actual
+cards while bounding a large result's visual stream. The arc, reveal size and
+stagger below are Mana Table's candidate, not a claim of copying Arena's mill.
+
+Journey: resolving an existing effect is the gesture; its committed typed
+Library → Graveyard results are the authority. Each currently public destination
+card rises from that owner's prepared library pile, travels face up and settles
+on the same owner's graveyard. An opponent milling another player never borrows
+the effect controller's pile. Existing graveyard inspection retains the actual
+cards after the brief travel. No new control or engine instruction is added.
+
+Small bursts stagger at 180 ms per card. Larger bursts compress that launch span
+to at most 900 ms; each flight takes 900 ms and fades at its destination. This is
+local result presentation, with no extra engine/policy/response delay. Reduced
+motion shows a stationary destination emphasis. A replacement to exile does not
+pretend the card went to the graveyard. A card leaving/concealing its graveyard
+occurrence immediately loses its portrait; scopes, restoration and reconnects
+clear/rebase the same presentation owner. Historical card names never supply a
+hidden library face. The bounded retained feed cannot reconstruct omitted moves.
+
+`MillPresentationChecks` covers event consumption, owner mapping, repeated polls,
+MDFCs, anonymous results, exile replacement, whole-library scale and visibility
+revocation. Its production composition journey exercises four and six seats,
+normal/reduced motion and enlarged text without submitting commands.
+`--capture-mill-animation` captures authored result keyframes through actual card
+artwork and the GPU at the maintained small and large viewports. Those captures
+and agent inspection remain separate from human acceptance and real mill rules.
+
+## Measure elapsed time through quiet turns: source candidate
+
+**Player report: issues; mixed-table human review pending.** The player still
+sees priority moving around the table and waits through routine progress. A
+server-owned pass and fewer client commands do not establish a fast turn.
+Wizards' [Smart Priority explanation](https://magic.wizards.com/en/news/mtg-arena/announcements-october-27-2025#a-quick-guide-to-smart-priority-for-powered-cube)
+describes Arena advancing through ordinary upkeep/end-step windows, with stops,
+Full Control and card-specific exceptions for responses. That is the reference
+journey; it does not specify our timer durations or multiplayer presentation.
+
+The adaptation here adds no control: keep the existing AI play journey moving
+through routine phase changes. The shipping AI host was starting new 2.4-second
+reading beats for turn announcements, pregame mulligan counts and ordinary
+draw-step history. Narrowly identified, anonymous, uncaused progress now keeps
+the existing clock. A real play, effect, queued occurrence or uncertain history
+still gets its ordinary announcement. Existing response authority and finite
+cohort guards remain separate from this timing classification.
+
+With four real automated seats, each using 99 Plains and Child of Alara, the
+first four turns took 28.0 seconds before and 11.2 seconds after this change
+with the final reusable harness, excluding opening-hand setup. Both made four
+land plays, with the real-play 2.4-second beat retained. Disabling all host pacing
+for diagnosis took 1.37 seconds; that diagnostic is not a proposed shipping
+default. See the [repeatable profile](Mana-Table-Testing.md#elapsed-game-time-profile).
+
+This controlled workload does not measure a human TCP table or establish that
+all slow edges are fixed. Native announcement/read gates and the moving priority
+cue are unchanged. Agent timing and regression checks do not supply human
+approval of the resulting cadence.
+
+## Preserve visible feedback while reducing waits
+
+**Player requirement, 29 November 2026; human motion review pending.** Faster
+gameplay still needs animations and clear UI feedback for meaningful events.
+The [supplied Arena references](#mtga-references-reviewed-21-october-2026) show
+source/recipient emphasis, recognizable cards and mana beside its player.
+Those stills establish spatial relationships, not animation durations. The
+following timing and review requirements are Mana Table's adaptation.
+
+Follow the whole journey: the player starts or observes a play, sees its source
+and any targets, follows the actual engine transition, then reads the settled
+result. Source inspection of the pacing candidate found these existing paths:
+
+| Event | Feedback to preserve and review at normal play speed |
+| --- | --- |
+| A card is played or changes zones | Keep its recognizable face and source/destination continuous where visibility permits; an ability does not move its source permanent. Milling's explicit library-to-graveyard flight remains a separate pending change in [PR #160](https://github.com/proflayton/Mana-Table/pull/160). |
+| Mana is produced or spent | Show any actual source activation/tap, update its player's pool immediately and emphasize the reported change. A pool decrease alone does not prove payment rather than conversion or emptying. |
+| An effect resolves | Connect the reported source to affected occurrences and show damage, life, counters or other reported results at their recipients. Retain current state and inspectable detail after the transient cue ends. |
+| Many equivalent events happen | Use a bounded shared wave and accurate counts/per-recipient results. Preserve distinct causes and required choices; check that faster host progress neither drops feedback nor builds an unread animation queue. |
+| A real response or required choice is waiting | Keep the current responder, source and decision understandable and reachable. Routine automatic handoffs should remain quieter than actual actions. The existing travelling priority cue is still an open review item. |
+| Reduced motion is enabled | Keep source/recipient emphasis, quantities and the settled result without requiring travelling cards or chips to explain the action. |
+
+The host's reading clock and the presentation's event/motion lifetimes are
+separate. Removing a redundant host wait must not discard event receipts or
+shorten an unrelated reading opportunity. Concurrent cues should share time
+where possible; a whole table or a large batch must not acquire one full pause
+per observer or equivalent occurrence. Visibility and current action authority
+continue to govern every face and interaction.
+
+Review the faster candidate at 1000x740 and a larger window, including 130% text,
+normal/reduced motion, and a crowded batch. Capture before/during/after frames
+or a short clip at actual game speed: screenshots alone cannot establish timing.
+The acceptance question is whether a person can identify what acted, what it
+affected and what changed without developer narration. Source inspection and
+automated geometry/timing checks do not supply that human approval.
+
+## Keep a payment moving as history rolls: source candidate
+
+**Player report: AI mana tapping too slow; human review of the fix pending.**
+The recorded Butcher of Malakir payment used seven sources with about 2.5 seconds
+between them and 14.907 seconds from first to last tap. The existing journey is
+unchanged: one announced play, its actual sources tapping and pool/cost updating,
+then the spell reaching the stack. The casting/auto-tapping references in the
+AI mana cadence review below remain the precedent; they do not prescribe the
+host's timer duration. No new gesture or control is added.
+
+A bounded activity window expiring old receipts is bookkeeping, not another
+action to announce. The regression reproduces that expiration through the
+ordinary host and shipping policy, preserving fresh authority for every tap and
+choice. Real responses and side effects retain their normal pacing. Agent checks
+do not establish the new end-to-end time in the player's multiplayer game or
+human acceptance of its cadence.
+
 ## Running totals while assigning attackers: source candidate
 
 **Player report: issues; replacement human review pending.** Adding a token army
@@ -1624,7 +1748,115 @@ The existing widened arithmetic and explicit confirmation route remain intact.
 The authored pointer regression is separate from real-engine casting evidence;
 this finding does not establish the cause of the secondhand target-selection report.
 
+## Read current casting cost: 28 November 2026
+
+**Source candidate; human review pending.** The player's supplied Mana Table
+screenshot shows The Great Henge's printed {7}{G}{G} repeated under SPELL COST,
+with no current reduction. The player cannot determine what casting will spend.
+The existing [Arena hover reference](https://mtgarena-support.wizards.com/hc/en-us/articles/43247211334292-Patch-Notes-2025-53-0)
+documents reading proposed mana sources before committing. Our adaptation keeps
+the same hand occurrence, full card face, source-attached cast action and existing
+cost caption. That reference does not establish our cost-adjustment calculation
+or prove its behavior for every Magic mechanic.
+
+The intent is to read the price of the current casting route. Hovering or clicking
+the hand card requests its current authorized source catalog; the existing bill
+shows CURRENT SPELL COST when Forge can evaluate deterministic adjustments.
+With a six-power creature, The Great Henge reads {1}{G}{G} alongside its original
+{7}{G}{G} face. Inspection spends nothing. The cast gesture still begins the
+ordinary engine journey, whose actual unpaid bill replaces the preview.
+BASE SPELL COST explicitly warns that unresolved choices or unsupported modifiers
+can change the amount. X remains a casting choice. Adjusted commander tax appears
+once; unknown base costs retain the existing public-tax addition.
+
+Real-engine checks compare these previews with actual payment for no reduction,
+greatest power, multiple generic discounts, a raise before reduction, Trinisphere,
+and commander tax. Repeated reads preserve state and retained execution handles;
+losing the strongest creature invalidates the old reduction. Presentation checks
+exercise current/base captions, source replacement and tax once, separately from
+the actual Forge rules checks. Review images at 1000x740 and 1540x980 show the
+production reader with real artwork; the controlled fixture is not a live game.
+
+## Springleaf Parade and 28 Tribute triggers: 28 November 2026
+
+**Source candidate; human review pending.** The player reported casting Springleaf
+Parade for X=28 with Tribute to the World Tree, then repeatedly resolving its
+triggered abilities. Their public history confirms the cast and resulting Tribute
+triggers on turn 33. The existing finite continuation was a secondary, uncounted
+Resolve these action beneath the prominent single-resolution button.
+
+Arena provides a related reduction in gestures: Wizards' [Sylvan Library developer
+diary](https://magic.wizards.com/en/news/mtg-arena/dev-diary-sylvan-library)
+describes a common-path card selection and one confirmation button, retaining a
+detailed path where other effects require it. Its [December 2020 article](https://magic.wizards.com/en/news/mtg-arena/mtg-arena-state-game-december-2020-12-07)
+also explains why the engine still evaluates each trigger. Neither reference
+establishes Arena's current Resolve All placement, timing or multiplayer behavior.
+The counted finite-queue gesture below is our adaptation.
+
+The player's intent is to accept the current disclosed queue once. Its source is
+the existing stack and its target is the exact pending occurrences. The prominent
+response action now reads **Resolve all 28**, with **Resolve one** as the separate
+single action. Clicking the batch registers the existing finite consent; each
+priority handoff and each Tribute branch still executes through Forge. Progress
+shows completed/remaining effects and Take control stays available. A new action,
+required choice, explicit stop or recovery retires the captured consent. Completing
+the queue does not pass the rest of the turn, choose targets or pay costs.
+
+Tribute's named draw/counter branches also need structural repetition metadata.
+The projection walks every named branch and list with labeled edges, public target
+checks and bounded cycle rejection. The rule graph, source incarnation and actor
+remain part of equivalence; the card's name never authorizes grouping or answers.
+Different creature outcomes are still evaluated separately at resolution.
+
+The real-engine regression casts X=28, pays its actual {28}{G}{G}, independently
+grants each of four human seats' priority, and checks 28 separate terminal results
+and two counters on each 1/1 token. Pointer checks at 1000x740 and 1540x980 exercise
+the counted primary action at 1.3 text scale and complete all 28 scoped passes
+from one click. Authored production-window screenshots are separate presentation
+evidence, not substitutes for the Forge checks or human UX acceptance.
+The follow-up [shared ability traversal proposal](Mana-Table-Architecture.md#proposed-shared-ability-traversal-refactor)
+records the refactor boundary exposed by this gap.
+
+The player's follow-up clarified that eliminating per-seat response waits matters
+more than reducing clicks. The real native-adapter simulation now uses one finite
+client driver and three actual AI drivers with production 2.4-second pacing and
+server no-response support. Two local measurements completed 28 triggers in 9.55s
+and 10.21s, including initial beats of 2.66s and 2.68s. Each used one client grant,
+three bot grants, zero individual priority commands/policy evaluations, and 84
+certified automatic bot passes; observation controls still cost 18 requests. There
+were no renewed pacing waits. The test retains actual terminal results and request
+counts. This is local simulation evidence, not a promise of networked-table timing
+or instantaneous resolution; remaining execution/exchange overhead still warrants
+profiling.
+
 ## Design rules learned from player feedback
+
+The 28 November 2026 Auto pay report supplies a source-selection lesson from an
+actual Mana Table game. In the Lathiel deck's turn 24 main phase, the player used
+the existing Auto pay control for Loyal Unicorn after Radagast reduced its bill
+to `{1}{W}`. The retained public payment history records one Plains and Sol Ring
+activated, then `{C}` left floating; other Plains had untapped and Ash Barrens had
+just been played. The intended journey is to pay that actual reduced bill with
+two safe one-mana sources and keep Sol Ring available. The same Auto pay gesture
+still answers the current rules-owned payment; its visible result should reflect
+the selected lands tapping and no unnecessary floating remainder.
+
+**Replacement source candidate: human review pending.** The real-engine
+`AutoPayExcessManaTest` supplies the reproduction and controls. Review the live
+Lathiel payment and ordinary one- and two-mana bills, including a scarce held
+color, a damaging land and a consumable source. Source choice should account for
+avoidable excess without introducing extra activations, life payment or
+consumption. Automated payment assertions establish rules results; they do not
+approve the player's source-selection expectations.
+
+The 29 November Sungrass Prairie report adds paid producers to that lesson.
+Reproductions found a Forest and two Prairies (or two Signets) could legally fund
+`{G}{W}{W}` but Auto pay's preview rejected the chain. Keep the same Auto pay
+gesture and its existing source preview; account for activation order and the
+specific pool units each filter spends before paying the spell. Test existing
+floating seed mana and scarce colored/colorless requirements. A collection of
+gross producer outputs is not a payment sequence. Avoiding unnecessary excess
+must also preserve the better output when both modes tap the same permanent.
 
 1. **Design the journey before its controls.** Identify the player's intent,
    source, target, gesture and visible result. Moving the same generic Activate
@@ -1641,6 +1873,9 @@ this finding does not establish the cause of the secondhand target-selection rep
    art and current characteristics; inspection preserves a recognizable full card
    with complete rules and authoritative live state.
    Keep the battlefield context. Reading is noncommitting; hand play uses the card itself.
+   Targeting follows the player's requested two-step gesture: click a visible
+   card to read it, then choose Target beside that card. Inspection must preserve
+   the required prompt, current legality and any already selected targets.
    Concrete engine actions belong beside their source, with quieter alternatives
    for routine gestures. A live card face can integrate changed characteristics;
    replacing it with a cropped illustration, generic prose panel and rules pages
@@ -1663,6 +1898,12 @@ this finding does not establish the cause of the secondhand target-selection rep
    gained abilities must remain inspectable after an animation, with their sources
    where the engine reports them. Repeated labels and a paragraph of
    changes cannot substitute for that relationship.
+   Faster progression must preserve visible action feedback: recognizable card
+   movement, source/recipient emphasis and accurate resource/result updates.
+   Equivalent batch events share a bounded presentation beat with truthful
+   counts, while distinct causes and required choices remain identifiable.
+   Reduced motion must explain the same outcome. Review motion at actual game
+   speed as well as settled screenshots; fewer waits alone do not establish UX.
    Persistent relationships belong in placement: keep Auras and Equipment
    beneath their host with individually reachable artwork edges.
    Public-zone inspection also needs the relevant casting route, its cost and
@@ -1682,6 +1923,10 @@ this finding does not establish the cause of the secondhand target-selection rep
    Routine passing is a mode, not a repeating announcement. Keep timing controls
    steady through requests and observations; reserve new attention surfaces for
    real responses, required choices and failures.
+   Measure elapsed play time through complete turns and action sequences, not
+   just command counts or individual RPC latency. Routine turn/phase bookkeeping
+   must not restart a reading pause. Keep real responses readable and profile
+   host pacing, engine work, transport and native presentation separately.
    A viewpoint change moves across the same table. Keep seating and occurrences
    continuous while a presentation camera pans and zooms; inspecting a player
    must not rebuild the battlefield or reset every card's motion.
@@ -1742,6 +1987,10 @@ this finding does not establish the cause of the secondhand target-selection rep
    activation or trigger needs a readable announcement and a connection to its
    real result, even when no human response is available. Do not let the AI host
    outrun a pause that only governs the local client's Auto mode.
+   Large quantities also need direct entry at the quantity itself. The supplied
+   Lathiel scene required assigning 379 counters; an amount edit must retain all
+   recipients and the running total. Typing a field stages a local amount;
+   confirming the complete legal distribution remains a separate gesture.
 9. **Finish the everyday lifecycle.** Deck management includes creating, naming,
    editing, saving, importing, duplicating, exporting, deleting and recovering a
    deck. Review these ordinary journeys before describing the experience as complete.

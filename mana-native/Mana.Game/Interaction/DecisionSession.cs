@@ -27,15 +27,18 @@ internal sealed class ChoiceDraft : GalleryState
     }
 }
 internal sealed class RevealDraft : GalleryState { }
-internal sealed class ValueDraft(string initial) : DecisionViewState { internal string Text { get; set; } = initial; }
+internal sealed class ValueDraft(string initial, bool numeric = false) : DecisionViewState
+{
+    private string text = initial;
+    internal IntegerInput? Number { get; } = numeric ? new(initial) : null;
+    internal string Text { get => Number?.Text ?? text; set { if (Number is { } number) number.Set(value); else text = value; } }
+}
 internal abstract class AllocationInspection { internal int RulesPage { get; set; } }
 internal sealed class AllocationSourceInspection(string id) : AllocationInspection { internal string Id { get; } = id; }
 internal sealed class AllocationRecipientInspection(int index, string id) : AllocationInspection
 {
     internal int Index { get; } = index;
     internal string Id { get; } = id;
-    internal bool Editing { get; set; }
-    internal string Text { get; set; } = "";
 }
 internal sealed class AllocationDraft : DecisionViewState
 {
@@ -44,11 +47,19 @@ internal sealed class AllocationDraft : DecisionViewState
     internal IReadOnlyList<int> View { get; }
     internal int Page { get; set; }
     internal AllocationInspection? Inspection { get; set; }
+    internal AllocationAmountInput? Input { get; set; }
     internal AllocationDraft(AllocationPayload payload)
     {
         Payload = payload; Amounts = payload.Recipients.Select(recipient => recipient.Minimum).ToArray();
         View = Array.AsReadOnly(Amounts);
     }
+}
+
+internal sealed class AllocationAmountInput(int index, int original)
+{
+    internal int Index { get; } = index;
+    internal int Original { get; } = original;
+    internal IntegerInput Number { get; } = new(original.ToString());
 }
 
 // One scoped owner retains only the draft applicable to the current payload.
@@ -76,7 +87,8 @@ internal sealed class DecisionSession
     internal int Page { get => Draft switch { GalleryState gallery => gallery.Page, AllocationDraft allocation => allocation.Page, _ => 0 }; set { if (Gallery != null) Gallery.Page = value; else if (Allocation != null) Allocation.Page = value; } }
     internal string Filter { get => Gallery?.Filter ?? ""; set { if (Gallery != null) Gallery.Filter = value; } }
     internal bool Filtering { get => Gallery?.FilterFocused == true; set { if (Gallery != null) Gallery.FilterFocused = value; } }
-    internal string Input { get => Draft is ValueDraft text ? text.Text : Allocation?.Inspection is AllocationRecipientInspection recipient ? recipient.Text : ""; set { if (Draft is ValueDraft text) text.Text = value; else if (Allocation?.Inspection is AllocationRecipientInspection recipient) recipient.Text = value; } }
+    internal IntegerInput? NumericInput => Draft is ValueDraft value ? value.Number : Allocation?.Input?.Number;
+    internal string Input { get => Draft is ValueDraft text ? text.Text : Allocation?.Input?.Number.Text ?? ""; set { if (Draft is ValueDraft text) text.Text = value; else Allocation?.Input?.Number.Set(value); } }
 
     internal bool Observe(GameSnapshot? state, bool direct)
     {
@@ -98,7 +110,7 @@ internal sealed class DecisionSession
             OrderingPayload ordering => new ChoiceDraft(ordering.Selection, true),
             AbilityChoicePayload ability => new ChoiceDraft(ability.Selection, false),
             RevealPayload => new RevealDraft(),
-            NumberPayload number => new ValueDraft(number.Initial),
+            NumberPayload number => new ValueDraft(number.Initial, true),
             TextPayload text => new ValueDraft(text.Initial),
             AllocationPayload allocation => new AllocationDraft(allocation),
             null or PriorityPayload or OpeningHandPayload or PaymentPayload or AttackPayload or BlockPayload
@@ -138,7 +150,30 @@ internal sealed class DecisionSession
     internal void ResetAllocation(GameSnapshot state)
     {
         if (!Matches(state) || Allocation is not { } draft) return;
+        draft.Input = null;
         for (int index = 0; index < draft.Amounts.Length; index++) draft.Amounts[index] = draft.Payload.Recipients[index].Minimum;
+    }
+    internal bool BeginAllocationInput(GameSnapshot state, int index)
+    {
+        if (!Matches(state) || Allocation is not { } draft || index < 0 || index >= draft.Amounts.Length) return false;
+        if (draft.Input?.Index != index) {
+            EndAllocationInput();
+            draft.Input = new(index, draft.Amounts[index]);
+        }
+        draft.Input!.Number.SelectAll(); return true;
+    }
+    internal bool AllocationInputValid => Allocation?.Input is not { } input || input.Number.TryValue(out int value)
+        && value >= Allocation.Payload.Recipients[input.Index].Minimum && value <= Allocation.Payload.Recipients[input.Index].Maximum;
+    internal void UpdateAllocationInput()
+    {
+        if (Allocation is { Input: { } input } draft && AllocationInputValid && input.Number.TryValue(out int value))
+            draft.Amounts[input.Index] = value;
+    }
+    internal void EndAllocationInput(bool cancel = false)
+    {
+        if (Allocation is not { Input: { } input } draft) return;
+        if (cancel || !AllocationInputValid) draft.Amounts[input.Index] = input.Original;
+        draft.Input = null;
     }
     internal bool SetAllocation(GameSnapshot state, int index, int amount)
     {
@@ -160,7 +195,7 @@ internal sealed class DecisionSession
             (long)draft.Amounts[index] + Math.Max(0, draft.Payload.Amount - AllocationGuide.Total(draft.Amounts))));
         SetAllocation(state, index, (int)amount);
     }
-    internal DecisionCommand? AllocationReply(GameSnapshot state) => Matches(state) ? AllocationGuide.Reply(state, Allocations) : null;
+    internal DecisionCommand? AllocationReply(GameSnapshot state) => Matches(state) && AllocationInputValid ? AllocationGuide.Reply(state, Allocations) : null;
     private bool Matches(GameSnapshot state) => state.Decision != null && scope == (state.Id, state.ViewerId, state.Decision.Id)
         && Current?.Payload.GetType() == state.Decision.Payload.GetType()
         && (state.Decision.Payload is not OptionsPayload { HandReduction: not null } || HandReductionFacts.IsCurrent(state))

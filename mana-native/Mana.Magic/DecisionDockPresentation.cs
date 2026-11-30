@@ -8,7 +8,7 @@ public enum DecisionDockActorRole { None, Priority, Choosing, Paying, Attacking,
 public enum DecisionDockSurface { None, Portrait, Workspace }
 public enum DecisionRequiredSurface { None, Source, Targets, Table, Gallery, Value, Allocation, Combat }
 [Flags]
-public enum DecisionReading { None = 0, SourceInspection = 1, OpeningHandInspection = 2, HandSelectionInspection = 4, TableInspection = 8, RevealInspection = 16 }
+public enum DecisionReading { None = 0, SourceInspection = 1, OpeningHandInspection = 2, HandSelectionInspection = 4, TableInspection = 8, RevealInspection = 16, TargetSelectionInspection = 32 }
 
 // Local control facts must come from the same gate used by the update loop.
 // QuietCanPass is its current engine-token check, not a catalog of legal actions.
@@ -85,6 +85,7 @@ public static class DecisionDockPresentation
         var reading = (payload != null && source is { FaceDown: false } ? DecisionReading.SourceInspection : DecisionReading.None)
             | (payload is OpeningHandPayload ? DecisionReading.OpeningHandInspection : DecisionReading.None)
             | (payload is TargetSelectionPayload or EntitySelectionPayload || direct ? DecisionReading.HandSelectionInspection : DecisionReading.None)
+            | (payload is TargetSelectionPayload ? DecisionReading.TargetSelectionInspection : DecisionReading.None)
             | (decision?.Payload is null or PriorityPayload or PaymentPayload or AbilityChoicePayload or OptionsPayload { CounterPayment: not null } or OptionsPayload { ManaPaymentContext: not null }
                 ? DecisionReading.TableInspection : DecisionReading.None)
             | (decision?.Payload is RevealPayload ? DecisionReading.RevealInspection : DecisionReading.None);

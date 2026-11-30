@@ -465,6 +465,9 @@ Engine-authorized hand-placement actions also appear beside playable hand cards;
 use the offered action and any required source choice shown by the game.
 Cards deal from their library piles. Opponents draw anonymous card backs into
 their hands; visible spells rise into the center while you decide how to respond.
+Source-only until released: milled cards travel face up from their owner's
+library to their graveyard. Large mills use one short stream; reduced motion
+emphasizes the destination without travel. Open the graveyard to review the cards.
 Turn callouts and life-counter impacts mark changes without blocking controls.
 When the host supplies actual damage results, a brief red damage amount appears
 beside the affected card or player. Signed life changes are separate. Counter
@@ -594,6 +597,11 @@ Passing or Action submitted panel. Auto stays beside your portrait; required
 choices, real responses and errors still appear when they need attention.
 Spells keep their source, pending effect and recipients together. Match history
 retains the public events.
+Source candidate: hovering or reading a casting action shows CURRENT SPELL COST
+when Forge can include its current reductions and taxes. For example, The Great
+Henge costs {1}{G}{G} with a six-power creature. BASE SPELL COST means casting
+choices or unsupported adjustments may change that amount. Reading spends nothing;
+the payment prompt shows the actual remaining bill after you start casting.
 The source version names the acting player and shows why Auto is paused.
 In this source candidate, Auto pass and Pass once replace the ambiguous
 Pass for now / Pass turn combination. Auto pass skips only unchanged,
@@ -610,8 +618,9 @@ phase gestures still give the table its ordinary response windows first.
 The controls stay steady while observing other players and pause while reading.
 Reading never passes priority; the table's configured decision clock keeps running.
 Targets, library searches and mana payment still need their own answers.
-In the next source build, Resolve these passes priority for the entries already
-on the stack. Take control stops it. A new action or required choice stops it
+Source candidate: Resolve all N is the prominent action for a stack with multiple
+entries. One click passes priority through those current entries; Resolve one
+passes only once. Take control stops the batch. A new action or required choice stops it
 automatically; it never chooses targets or pays costs. Hovering to read pauses
 your continuation while the table's configured decision clock keeps running.
 Source-only repeated optional costs: when the engine identifies equivalent costs,

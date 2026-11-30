@@ -1,5 +1,46 @@
 # Mana Table architecture
 
+## Fixed-output filter payment: source candidate
+
+Human Auto pay uses Forge's payment utility. A bounded forward witness now admits
+chained stable tap filters such as Sungrass Prairie and Signets: reserve the
+activation's exact pool units, produce the fixed output, then pay the outer bill.
+This prevents counting output before funding activation, spending the next
+filter's seed on the spell, or mistaking an unseeded cycle for mana. The same
+witness drives read-only availability and actual source ordering.
+
+`FilterManaPayment` covers ordinary colored/generic/colorless bills up to 32 mana,
+at most 48 eligible source cards and 8,192 search work units, literal fixed output,
+generic activation costs and normal unrestricted pool mana. It requires at least
+two distinct filter sources; shorter ordinary routes retain existing preferences.
+Dynamic output, conversion, replacement/tap triggers, destructive costs,
+restricted mana and unsupported or exhausted searches retain the existing path.
+This is not a completeness claim for every mana ability. Source facts use query
+copies and never run production during a preview.
+
+The existing internal `PaymentDecision.mana` allocation can now pay `CostPartMana`.
+The rules cost validates every allocated current unit, its spending restrictions,
+and the whole adjusted bill before removing anything. An insufficient or duplicate
+allocation cannot partially drain the pool. Execution retains normal cost
+ownership, tap payment, mana production and spending receipts. No wire schema,
+card script or UI control changes.
+
+## AI payment cadence and retained history: source candidate
+
+The host's public announcement timer compares newly reported activity, rather
+than mistaking a bounded feed's expired prefix for another play. An unchanged
+retained suffix plus certified mana tap-cost events preserves the original beat.
+Historical execution references can retire with that prefix; current queue
+membership, retained identity changes and actual new effects still retain their
+ordinary announcement guards. Captured resolution cohorts continue to use the
+full progress comparison, so this does not extend consent or reuse an input.
+
+The initial announcement remains 2.4 seconds. Every source, payment and required
+choice still comes from a fresh owned observation. Missing overlap, rewritten
+history, unclassified mana effects and changed queued sources retain the pause.
+This affects scheduling only; no rules command, priority permission or visual
+control changes.
+
 Mana Table's sole client is MonoGame (`mana-native`), backed by the Java adapter
 (`forge-api`). Forge remains the installed rules engine. Switching a seat between local and remote must not change game logic,
 decisions, visibility, or presentation.
@@ -413,6 +454,15 @@ source/ability consent, accepted-snapshot lifecycle and interruption. Its existi
 serialized finite runner owns dispatch and reconciliation. Source preferences do
 not grant priority yields, persist across matches or authorize arbitrary choices.
 The game projects those preferences onto the actual source and reader controls.
+
+Regular human **Auto pay** still invokes Forge's actual payment utility through
+`InputPayMana`. **Source candidate:** when only one generic unit remains, its
+ordinary ordering can promote a stable, noncreature, tap-only one-mana source
+ahead of a tap-only bundled producer. The actual remaining bill, rather than the
+printed card cost, controls this preference. Existing held-color, explicit mana
+preference and tap-damage ordering retain their precedence. The refinement grants
+no additional source authority and does not change native policy funding previews
+or the separate optional-payment consent path.
 
 ## Published decision facts
 
@@ -4001,3 +4051,37 @@ reviewed projections rather than entries invented in the player-state collection
 Public face-down characteristics remain available without printed identity, rules
 text, artwork or hidden faces. Raw keyword scripting strings and live mutable
 engine views are never a fallback for missing public coverage.
+
+## Proposed shared ability traversal refactor
+
+**Follow-up proposal, not implemented by the trigger-batch change.** Cost previews,
+action metadata, repetition groups and finite-stack witnesses currently traverse
+SpellAbility graphs separately. Tribute's named branches were understood during
+execution but excluded by the repetition projection. The Great Henge preview
+also required its own conservative read path. Supporting a rule shape in one
+consumer does not currently establish support in the others.
+
+The next refactor should provide one read-only traversal of subabilities, named
+additional abilities and ordered ability lists, with explicit edge identity,
+cycle/alias handling and bounded work. Forge continues to execute all rules.
+Audience filtering, current occurrence identity and detached-query ownership
+remain explicit inputs to projections. Traversal must never call controllers,
+change live faces or update continuous effects.
+
+Move one consumer at a time onto that traversal, beginning with repetition and
+finite-stack witnesses. Keep cost certainty, resource funding, visibility and
+automatic-answer eligibility as separate validations over the shared structure;
+recognizing a branch must not authorize its choices or payments. Preserve current
+wire fields and legacy fallback behavior until each migration is verified.
+
+Retain real-engine branch, X-cost and queue regressions as migration contracts.
+Add shared cases for changed nested outcomes, reordered named edges, aliased or
+cyclic graphs, hidden nested targets and work limits. Keep native tests for
+new-response/required-choice interruptions and accepted completion receipts.
+
+The performance contract for finite batches is separate from their rule count:
+the 28-trigger regression retains all 112 four-seat priority checks while requiring
+one client grant, three bot grants, no individual priority commands and no renewed
+AI response beats. Preserve bounded observation acknowledgements and interrupt
+fences. Profile execution, observation/projection and IPC separately before caching
+or coalescing further work; fewer clicks alone does not establish lower latency.

@@ -158,8 +158,9 @@ migration is required. The ordinary current offer still authorizes every input.
 Additive operation graphs retain source/recipient/target bindings, sequence and
 mode/conditional structure, and explicit known/unknown facts. Mana production
 alternatives distinguish a choice of colors from a simultaneous bundle. These
-are nominal facts, not a legality certificate: base mana costs have unknown
-adjustment knowledge, while the current payment exposes its actual unpaid bill.
+are descriptive facts, not a legality certificate. Source mana previews can
+include current deterministic adjustments; the current payment exposes its
+actual unpaid bill.
 A known alternative with an empty color map is exact zero production; it is
 distinct from unknown production. Supported source-counter quantities use
 current visible state only when costs and other effects cannot change that count.
@@ -318,7 +319,17 @@ decision or action handles. Policies can compare the same source restrictions
 and unresolved outcome interactions before committing to a variable-cost action;
 ordinary production alternatives remain nominal facts.
 Ordinary human `sourceActions` responses expose a closed `costPreview` on those
-same already offered actions: declared `costs`, `manaCostKnowledge` and `funding`.
+same already offered actions: `costs`, `manaCostKnowledge` and `funding`.
+`Known` costs include supported current raises, reductions, minimums and commander
+tax, evaluated through Forge's cost helpers without controller choices, live-face
+changes or static-effect updates. `Unknown` retains the base requirements (and
+does not include commander tax). X, optional/resource contributions, target/mode
+choices, unsupported SVar programs, and order-dependent reductions remain unknown.
+This bounded projection supports numeric modifiers and public battlefield counts,
+including greatest creature power; it never interprets card names or rules prose.
+Native previews label adjusted costs CURRENT and unknown costs BASE. The existing
+Unknown response from older engines retains its base-cost path; no fields,
+commands or persisted schemas change.
 The preview has no operation graph, target domain or extra action handles. The
 response's `revision` identifies the published frame; an optional request
 `expectedRevision` rejects stale reads without advancing the game. Source-query
@@ -2285,7 +2296,12 @@ remains compatible.
 Current stack entries can add `repetition: {groupKey, sourceCardId}`. The provider
 derives equivalence from the actual rules ability, source incarnation, controller
 and committed targets; names, descriptions and matching budget roots do not prove
-equivalence. An owned optional mana payment can add `optionalDecline` containing
+equivalence. Named additional branches and ability lists are included with their
+edge names, order, nested parameters and public target identities. Cyclic, hidden
+or oversized graphs remain unsupported. This supports repeated branch programs
+such as Tribute to the World Tree without predicting a common branch outcome or
+automatically answering any required choice.
+An owned optional mana payment can add `optionalDecline` containing
 `groupKey`, `paymentKey`, `producingTriggerExecutionId`, `sourceCardId`, `purpose`,
 `payerId`, `mandatory: false`, `offerId` and `previousOfferId`. The producing
 trigger must be linked through disclosed execution parents. `paymentKey` binds

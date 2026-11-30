@@ -1,6 +1,7 @@
 package forge.api;
 
 import forge.game.card.CardView;
+import forge.game.cost.CostAdjustment;
 import forge.game.player.Player;
 import forge.game.spellability.SpellAbility;
 
@@ -11,8 +12,10 @@ import java.util.function.Function;
 final class ManaCostPreviewProjection {
     static Map<String, Object> describe(SpellAbility ability, Player viewer, Function<CardView, String> identity) {
         if (!ActionSemantics.hasManaCost(ability)) return null;
-        return Map.of("costs", ability.getPayCosts().getCostParts().stream().map(ActionSemantics::cost).toList(),
-                "manaCostKnowledge", "Unknown", "funding", NumericDecisionProjection.funding(ability, viewer, identity));
+        var adjusted = CostAdjustment.preview(ability);
+        return Map.of("costs", adjusted.orElse(ability.getPayCosts()).getCostParts().stream().map(ActionSemantics::cost).toList(),
+                "manaCostKnowledge", adjusted.isPresent() ? "Known" : "Unknown",
+                "funding", NumericDecisionProjection.funding(ability, viewer, identity));
     }
 
     private ManaCostPreviewProjection() { }

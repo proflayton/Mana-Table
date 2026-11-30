@@ -9,12 +9,13 @@ using Mana.Forge;
 
 namespace Mana.Table;
 
-// Real Forge simulation with four automated controllers, two finite client
-// drivers and two AI drivers. This is not a networked two-human lobby fixture.
+// Real Forge simulation with finite client drivers and actual AI drivers.
+// The Tribute case uses one finite client and three AIs; the draw case uses
+// two of each. This is not a networked human-lobby fixture.
 internal static class AiRepeatedCadenceEngineJourney
 {
     private sealed record ClientFailure(int Seat, ExceptionDispatchInfo Original);
-    internal static async Task RunStandaloneAsync(ForgePaths paths, string productionJar)
+    internal static async Task RunStandaloneAsync(ForgePaths paths, string productionJar, bool tribute = false)
     {
         Directory.CreateDirectory(paths.Profile);
         var runtime = AiReleaseEvaluation.VerifyRuntime(paths, productionJar);
@@ -24,7 +25,7 @@ internal static class AiRepeatedCadenceEngineJourney
             await RunAsync(engine, paths.Profile, (passed, description) => {
                 if (!passed) throw new InvalidDataException(description);
                 checks.Add(description);
-            });
+            }, tribute);
         } catch (Exception error) { failure = error.ToString(); throw; }
         finally { File.WriteAllText(Path.Combine(paths.Profile, "ai-cadence-engine-result.json"), JsonSerializer.Serialize(new {
             passed = failure == null, error = failure, runtime, checks,
@@ -32,21 +33,23 @@ internal static class AiRepeatedCadenceEngineJourney
         })); }
     }
 
-    internal static async Task RunAsync(ForgeEngine engine, string profile, Action<bool, string> check)
+    internal static async Task RunAsync(ForgeEngine engine, string profile, Action<bool, string> check, bool tribute = false)
     {
-        string directory = Path.Combine(profile, "ai-cadence-fifty"); Directory.CreateDirectory(directory);
-        string actor = await Save("AI cadence fifty forced draws"), other = await Save("AI cadence harmless opponent");
+        int count = tribute ? 28 : 50, humanCount = tribute ? 1 : 2, botPasses = count * (4 - humanCount);
+        string sourceName = tribute ? "Tribute to the World Tree" : "Grim Haruspex";
+        string directory = Path.Combine(profile, tribute ? "ai-cadence-tribute-28" : "ai-cadence-fifty"); Directory.CreateDirectory(directory);
+        string actor = await Save(tribute ? "AI cadence Tribute twenty-eight" : "AI cadence fifty forced draws"), other = await Save("AI cadence harmless opponent");
         await engine.EnableAutomatedSeatsAsync();
         var started = await engine.StartSimulationAsync([actor, other, other, other]);
         var frames = new List<GameSnapshot>(); var replies = new List<object>();
         var setup = Stopwatch.StartNew(); var workload = new Stopwatch();
-        var provider = new BotSeats(engine, workload);
-        var humans = Enumerable.Range(0, 2).Select(seat => new ClientSession(new SeatConnection(provider, seat))).ToArray();
+        var provider = new BotSeats(engine, workload, humanCount, serverPriority: tribute);
+        var humans = Enumerable.Range(0, humanCount).Select(seat => new ClientSession(new SeatConnection(provider, seat))).ToArray();
         ClientFailure? clientFailure = null;
         void RequireHealthyClients() => Volatile.Read(ref clientFailure)?.Original.Throw();
-        var intents = new FiniteResolutionIntent?[2];
-        var terminals = new[] { new HashSet<string>(), new HashSet<string>() };
-        for (int seat = 0; seat < 2; seat++) {
+        var intents = new FiniteResolutionIntent?[humanCount];
+        var terminals = Enumerable.Range(0, humanCount).Select(_ => new HashSet<string>()).ToArray();
+        for (int seat = 0; seat < humanCount; seat++) {
             int capturedSeat = seat;
             humans[seat].Failed += error => Interlocked.CompareExchange(ref clientFailure,
                 new ClientFailure(capturedSeat, ExceptionDispatchInfo.Capture(new ClientOperationFailureException(error))), null);
@@ -68,13 +71,13 @@ internal static class AiRepeatedCadenceEngineJourney
                 await provider.ObserveAutomatedSeatsAsync();
                 var seats = provider.Published; last = seats.Single(item => item.SeatId == 0).State;
                 RequirePlaying(last);
-                if (last.Stack.Length == 50 && seats.Any(item => item.State.Decision?.Payload is PriorityPayload)) {
+                if (last.Stack.Length == count && seats.Any(item => item.State.Decision?.Payload is PriorityPayload)) {
                     var groups = last.Stack.Select(item => item.Repetition).ToArray();
-                    source = CardViews.Identity(last.Players[0].Zone("Battlefield").Cards.Single(card => card.Name == "Grim Haruspex"));
+                    source = CardViews.Identity(last.Players[0].Zone("Battlefield").Cards.Single(card => card.Name == sourceName));
                     check(groups.All(item => item != null && item.SourceCardId == source) && groups.Distinct().Count() == 1
                             && last.Stack.All(item => item.Kind == StackActionKind.TriggeredAbility)
                             && !last.Players[0].Zone("Battlefield").Cards.Any(card => card.Name == "Memnite"),
-                        "The real Pestilence activation kills exactly50Memnites and publishes50same-source typed Haruspex draw triggers before timed host continuation");
+                        "The real setup publishes" + count + " same-source typed " + sourceName + " triggers before timed host continuation");
                     captured = last.Stack.Select(item => item.ExecutionId).ToImmutableHashSet(StringComparer.Ordinal);
                     break;
                 }
@@ -82,7 +85,7 @@ internal static class AiRepeatedCadenceEngineJourney
                 foreach (var observation in seats) {
                     var state = observation.State;
                     if (state.Decision is not { } decision || !answered.Add((observation.SeatId, decision.Id, state.Revision))) continue;
-                    var command = SetupAnswer(observation);
+                    var command = SetupAnswer(observation, tribute);
                     if (!GameCommandPermissions.Allows(state, command)) throw new InvalidDataException("The cadence setup did not use its current ordinary input.");
                     await engine.ExecuteAutomatedAsync(observation.SeatId, command);
                     replies.Add(new { stage = "setup", observation.SeatId, command, state.Revision }); acted = true; break;
@@ -93,16 +96,16 @@ internal static class AiRepeatedCadenceEngineJourney
             int hand = last!.Players[0].Zone("Hand").Count;
             int setupDiscoveries = provider.PrivateObservations;
             workload.Start();
-            pacing = new(last.Stack.Select(item => item.Id).ToImmutableHashSet(StringComparer.Ordinal), () => provider.Commands, workload);
+            pacing = new(last.Stack.Select(item => item.Id).ToImmutableHashSet(StringComparer.Ordinal), () => provider.Commands + provider.PriorityGrants, workload);
             await using var host = new AiTableHost(provider, _ => policy, 261029,
                 pacing: pacing);
-            // Observe the actual queue for both bot audiences before either
-            // finite client can yield it. The shipping monotonic clock is used.
+            // Observe the queue for every bot audience before finite clients
+            // can yield it. The shipping monotonic clock is used.
             await host.StepAsync();
             int steps = 0;
             while (true) {
                 if (workload.Elapsed > TimeSpan.FromSeconds(30) || steps++ >= 2048)
-                    throw new TimeoutException("The real50-trigger cadence exceeded its fixed30s/2048-step workload budget.");
+                    throw new TimeoutException("The real" + count + "-trigger cadence exceeded its fixed30s/2048-step workload budget.");
                 foreach (var human in humans) human.Pump();
                 RequireHealthyClients();
                 await host.StepAsync();
@@ -110,7 +113,7 @@ internal static class AiRepeatedCadenceEngineJourney
                 RequirePlaying(last);
                 if (frames.Count == 0 || frames[^1].Revision != last.Revision) frames.Add(last);
                 foreach (var entry in last.Activity.Where(item => item.Kind == "draw" && captured.Contains(item.ExecutionId))) draws.Add(entry.Id);
-                foreach (int seat in Enumerable.Range(0, 2)) {
+                foreach (int seat in Enumerable.Range(0, humanCount)) {
                     var state = seats.Single(item => item.SeatId == seat).State;
                     humans[seat].Pump(); humans[seat].Accept(state);
                     RequireHealthyClients();
@@ -122,22 +125,33 @@ internal static class AiRepeatedCadenceEngineJourney
                 }
                 if (host.LastFault != null) throw new InvalidDataException("Actual timed bot host faulted: " + JsonSerializer.Serialize(host.LastFault));
                 if (last.Stack.IsEmpty && captured.All(id => ExecutionFrames.Find(last, id)?.Outcome == ExecutionOutcome.Resolved)
-                    && intents.All(intent => intent?.Progress.CompletedCount == 50)) break;
+                    && intents.All(intent => intent?.Progress.CompletedCount == count)) break;
                 await Task.Delay(1);
             }
-            check(last.Players[0].Zone("Hand").Count == hand + 50 && draws.Count == 50
-                    && intents.All(intent => intent?.Progress is { CapturedCount: 50, CompletedCount: 50, ResolvedCount: 50 })
+            if (tribute) await host.StepAsync();
+            long certifiedPasses = host.PriorityContinuations.Sum(item => item.CertifiedAutomaticPasses);
+            bool outcomes = tribute ? last.Players[0].Zone("Battlefield").Cards.Count(card => card.GamePieceType == "token"
+                    && card.Counters.GetValueOrDefault("+1/+1") == 2) == count
+                : last.Players[0].Zone("Hand").Count == hand + count && draws.Count == count;
+            check(outcomes && intents.All(intent => intent?.Progress is { } progress
+                    && progress.CapturedCount == count && progress.CompletedCount == count && progress.ResolvedCount == count)
                     && terminals.All(ids => captured.IsSubsetOf(ids)),
-                "Both finite client drivers observe every real terminal receipt and fifty actual Haruspex draws through the production native adapter");
-            check(provider.FirstCommandSeconds >= 2.4 && provider.Commands == 100 && policy.Evaluations == 100
-                    && provider.Decisions.Count == 100 && host.LastFault == null && workload.Elapsed < TimeSpan.FromSeconds(30)
+                "Finite client drivers observe every terminal receipt and all" + count + " actual " + sourceName + " outcomes through the production adapter");
+            bool botWork = tribute ? certifiedPasses == botPasses && provider.Commands == 0 && policy.Evaluations == 0 && provider.PriorityGrants == 3
+                    && provider.ClientGrants == 1 && provider.ClientPriorityPasses == 0
+                : provider.Commands == botPasses && policy.Evaluations == botPasses && provider.Decisions.Count == botPasses;
+            check(provider.FirstCommandSeconds >= 2.4 && botWork && host.LastFault == null && workload.Elapsed < TimeSpan.FromSeconds(30)
                     && pacing.UnexpectedWaits.Count == 0,
-                "The actual two-seat bot host keeps one initial2.4s beat, reevaluates100fresh legal priority answers and completes50real triggers within the fixed30s budget without per-trigger2.4s multiplication");
-            check(provider.PrivateObservations == setupDiscoveries + steps + 1 && provider.ReplicaReads.All(count => count > 0),
-                "Only the host discovers private automated batches; both finite clients reconcile commands from subsequently published seat replicas without rediscovering bot authority");
+                "The actual bot host keeps one initial2.4s beat and completes" + count
+                    + " real triggers without renewing that delay; Tribute uses1finite client grant and3bot grants, with zero per-priority client/bot commands");
+            check(provider.PrivateObservations == setupDiscoveries + steps + (tribute ? 2 : 1) && provider.ReplicaReads.All(count => count > 0),
+                "Only the host discovers private automated batches; finite clients reconcile commands from later published replicas without rediscovering bot authority");
             File.WriteAllText(Path.Combine(directory, "result.json"), JsonSerializer.Serialize(new {
-                passed = true, scope = "Four-seat real-rules simulation with two finite client drivers and two AI drivers; no networked mixed-lobby claim.",
+                passed = true, scope = "Four-seat real-rules simulation with " + humanCount + " finite client drivers and " + (4 - humanCount)
+                    + " AI drivers; no networked mixed-lobby claim.",
                 captured = captured.Count, actualDraws = draws.Count, provider.Commands, policy.Evaluations, provider.FirstCommandSeconds,
+                certifiedPasses, provider.PriorityGrants, provider.PriorityControls,
+                provider.ClientCommands, provider.ClientPriorityPasses, provider.ClientGrants,
                 workloadMilliseconds = workload.Elapsed.TotalMilliseconds, steps, provider.PrivateObservations, provider.ReplicaReads,
                 pacing.ReadyChecks, unexpectedPacingWaits = pacing.UnexpectedWaits.Count, provider.CommandTimes,
                 terminalCounts = terminals.Select(ids => captured.Count(ids.Contains))
@@ -178,20 +192,22 @@ internal static class AiRepeatedCadenceEngineJourney
         }
     }
 
-    private static DecisionCommand SetupAnswer(AutomatedSeatObservation observation)
+    private static DecisionCommand SetupAnswer(AutomatedSeatObservation observation, bool tribute)
     {
         var state = observation.State; var decision = state.Decision!;
         switch (decision.Payload) {
             case OpeningHandPayload: return new KeepOpeningHand(state.Id, decision.Id);
             case PriorityPayload:
                 if (observation.SeatId == 0 && state.ActivePlayerId == 0 && state.PhaseKey == "MAIN1" && state.Stack.IsEmpty) {
-                    var pestilence = state.Viewer!.Zone("Battlefield").Cards.Single(card => card.Name == "Pestilence");
+                    var pestilence = tribute ? state.Viewer!.Zone("Hand").Cards.First(card => card.Name == "Springleaf Parade")
+                        : state.Viewer!.Zone("Battlefield").Cards.Single(card => card.Name == "Pestilence");
                     var source = observation.Domain.Sources.Single(item => item.SourceCardId == CardViews.Identity(pestilence));
-                    return new UseOfferedAction(state.Id, decision.Id, pestilence.Key, source.Actions.Single(action => action.Kind == "activate").Id);
+                    return new UseOfferedAction(state.Id, decision.Id, pestilence.Key, source.Actions.Single(action => action.Kind == (tribute ? "cast" : "activate")).Id);
                 }
                 return new PassPriority(state.Id, decision.Id);
+            case NumberPayload when tribute: return new ChooseNumber(state.Id, decision.Id, 28);
             case PaymentPayload payment:
-                var swamp = state.Viewer!.Zone("Battlefield").Cards.FirstOrDefault(card => card.Name == "Swamp" && !card.Tapped);
+                var swamp = state.Viewer!.Zone("Battlefield").Cards.FirstOrDefault(card => card.Name == (tribute ? "Forest" : "Swamp") && !card.Tapped);
                 if (swamp != null) {
                     var source = observation.Domain.Sources.Single(item => item.SourceCardId == CardViews.Identity(swamp));
                     return new UseOfferedAction(state.Id, decision.Id, swamp.Key, source.Actions.Single(action => observation.Domain.Actions.Any(
@@ -241,19 +257,33 @@ internal static class AiRepeatedCadenceEngineJourney
             return ready;
         }
     }
-    private sealed class BotSeats(ForgeEngine engine, Stopwatch time) : IAutomatedSeatProvider
+    private sealed class BotSeats(ForgeEngine engine, Stopwatch time, int humanCount, bool serverPriority) : IAutomatedSeatProvider, IAutomatedPriorityContinuation
     {
         private readonly object gate = new();
         private ImmutableArray<AutomatedSeatObservation> published = [];
         private TaskCompletionSource publication = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private long generation;
-        private readonly int[] replicaReads = new int[2];
+        private readonly int[] replicaReads = new int[humanCount];
         private bool closed;
         internal ImmutableArray<AutomatedSeatObservation> Published { get { lock (gate) return published; } }
         internal long Generation { get { lock (gate) return generation; } }
         internal int[] ReplicaReads { get { lock (gate) return replicaReads.ToArray(); } }
         internal int PrivateObservations;
         internal int Commands;
+        internal int PriorityGrants, PriorityControls;
+        internal int ClientCommands, ClientPriorityPasses, ClientGrants;
+        public bool SupportsAutomatedPriorityContinuation => serverPriority && engine.SupportsAutomatedPriorityContinuation;
+        public bool SupportsAutomatedPriorityResponses => serverPriority && engine.SupportsAutomatedPriorityResponses;
+        public long AutomatedPriorityEpoch => engine.AutomatedPriorityEpoch;
+        public async Task<AutomatedPriorityControlResult> ExecuteAutomatedPriorityControlAsync(long epoch, int seatId,
+            AutomatedPriorityControl control, CancellationToken cancellation = default)
+        {
+            PriorityControls++;
+            if (control is AutomatedPriorityControl.NoResponse && FirstCommandSeconds < 0) FirstCommandSeconds = time.Elapsed.TotalSeconds;
+            var result = await engine.ExecuteAutomatedPriorityControlAsync(epoch, seatId, control, cancellation);
+            if (control is AutomatedPriorityControl.NoResponse && result is AutomatedPriorityControlResult.Accepted) PriorityGrants++;
+            return result;
+        }
         internal double FirstCommandSeconds = -1;
         internal HashSet<(int Seat, string Decision)> Decisions { get; } = [];
         internal List<object> Attempts { get; } = [];
@@ -274,7 +304,7 @@ internal static class AiRepeatedCadenceEngineJourney
                 publication = new(TaskCreationOptions.RunContinuationsAsynchronously);
             }
             previous.TrySetResult();
-            return observed.Where(item => item.SeatId is 2 or 3).ToImmutableArray();
+            return observed.Where(item => item.SeatId >= humanCount).ToImmutableArray();
         }
         public async Task ExecuteAutomatedAsync(int seatId, GameCommand command, CancellationToken cancellation = default)
         {
@@ -291,7 +321,13 @@ internal static class AiRepeatedCadenceEngineJourney
         }
         public Task ReportAutomationFaultAsync(string gameId, int seatId, string reasonCode, CancellationToken cancellation = default)
             => engine.ReportAutomationFaultAsync(gameId, seatId, reasonCode, cancellation);
-        internal Task ExecuteClientAsync(int seat, GameCommand command) => engine.ExecuteAutomatedAsync(seat, command);
+        internal async Task ExecuteClientAsync(int seat, GameCommand command)
+        {
+            await engine.ExecuteAutomatedAsync(seat, command);
+            ClientCommands++;
+            if (command is PassPriority) ClientPriorityPasses++;
+            if (command is GrantFiniteStackYield) ClientGrants++;
+        }
         internal async Task<GameSnapshot?> ObserveClientAsync(int seat, long minimumPublication)
         {
             lock (gate) replicaReads[seat]++;

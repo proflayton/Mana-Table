@@ -22,10 +22,10 @@ internal static class AiLibraryAcquisitionRegression
         check(candidate.Proposal is ChooseOptions { Choices.Length: 2 } useful && useful.Choices.All(index => index is 7 or 19),
             "The acquisition candidate chooses both currently offered basic lands from the certified self-library bundle");
 
-        check(new CasualCommanderPolicy().Descriptor.Id == "casual-commander.v6"
+        check(new CasualCommanderPolicy(new()).Descriptor.Id == "casual-commander.v6"
                 && new CasualCommanderPolicy(new(false)).Descriptor.Id == "casual-commander.v6.attachment-ablation.v1"
                 && new CasualCommanderPolicy(Candidate).Descriptor.Id == "casual-commander.v7.library-acquisition.v1",
-            "The library candidate has an explicit descriptor while default v6 and attachment ablation retain their identities");
+            "The library candidate has an explicit descriptor while frozen v6 and attachment ablation retain their identities");
         Reject(check, () => _ = new CasualCommanderPolicy(new(false, true)),
             "The direct constructor rejects an unversioned combined acquisition and attachment ablation");
 

@@ -15,8 +15,9 @@ internal static class AiUncertainLifeRiskRegression
         check(Candidate() is CasualCommanderPolicy { Options: { AttachmentEvaluation: true,
                 LibraryAcquisitionEvaluation: false, UncertainLifeRiskEvaluation: true } }
                 && Candidate().Descriptor.Id == AiExperimentPolicyRegistry.UncertainLifeRiskFactoryId
-                && new CasualCommanderPolicy().Descriptor.Id == "casual-commander.v6",
-            "Uncertain life risk has a separate closed identity while shipping v6 remains unchanged");
+                && AiExperimentPolicyRegistry.Create(new(AiExperimentPolicyRegistry.CasualCommanderFactoryId)).Descriptor.Id == "casual-commander.v6"
+                && !new CasualCommanderPolicy().Options.UncertainLifeRiskEvaluation,
+            "Uncertain life risk has a separate closed identity and remains disabled in the shipping policy and frozen v6");
         using (var json = JsonDocument.Parse("{\"factoryId\":\"casual-commander.v6.uncertain-life-risk.v1\",\"attachmentEvaluation\":true}"))
             check(AiExperimentPolicyRegistry.Parse(json.RootElement).FactoryId == AiExperimentPolicyRegistry.UncertainLifeRiskFactoryId,
                 "The life-risk registry parses its exact versioned factory without accepting weights");

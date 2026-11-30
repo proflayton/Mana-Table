@@ -194,10 +194,15 @@ internal static class PendingEffectPresentationChecks
             view.Accept(engine.State);
             Tick(point);
             check(engine.Replies.Count == 0, "A target press from the previous decision cannot submit to a replacement trigger");
+            if (frame.Cards.Any(card => card.Focused)) { Tick(keyboard: new(Keys.Escape)); Tick(); }
             Tick(new(20, 60)); point = TargetPoint();
             string decisionId = view.Match!.Decision!.Id;
             string key = view.Match.Players[1].Zone("Battlefield").Cards.Single().Key;
-            Tick(point, ButtonState.Pressed); Tick(point);
+            Tick(point, ButtonState.Pressed); Tick(point); Tick();
+            check(engine.Replies.Count == 0 && frame.Hits.Any(hit => hit.Id == "read-card-action"),
+                "Reading the visible highlighted recipient preserves the current target prompt");
+            var targetAction = frame.Hits.Single(hit => hit.Id == "read-card-action").Bounds.Center;
+            Tick(targetAction, ButtonState.Pressed); Tick(targetAction);
             var deadline = DateTime.UtcNow.AddSeconds(5);
             while (view.Busy && DateTime.UtcNow < deadline) { Tick(); Thread.Yield(); }
             check(!view.Busy && engine.Replies.Count == 1 && engine.Replies[0] is SelectCard reply

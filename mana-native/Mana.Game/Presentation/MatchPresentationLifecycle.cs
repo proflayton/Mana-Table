@@ -20,6 +20,7 @@ internal sealed class MatchPresentationLifecycle
     private readonly PublicActivityCursor activity = new();
     private readonly SceneEffects effects = new();
     private readonly TablePresence presence = new();
+    private readonly MillFeedback milling = new();
     private readonly PresentationPacing pacing = new();
     private readonly ActionFeedback actions = new();
     private readonly PublicChangeFeedback changes = new();
@@ -42,6 +43,7 @@ internal sealed class MatchPresentationLifecycle
     internal CardPresentationController Cards { get; } = new();
     internal IReadOnlyList<CardCue> CardCues => effects.Cards;
     internal IReadOnlyList<SeatCue> SeatCues => presence.Cues;
+    internal IReadOnlyList<MillCue> Mills => milling.Cues;
     internal IReadOnlyList<EffectChangeGroup> Changes => changes.Groups;
     internal EffectChangeGroup? LatestChange => changes.Latest;
     internal ResolutionCue? LastResolution => actions.Last;
@@ -105,7 +107,7 @@ internal sealed class MatchPresentationLifecycle
             stackArrival.BeginFinite(recordedFiniteGroups, now);
         }
         var batch = activity.Observe(before, current, execution?.Transitions ?? [], execution?.Baseline ?? false, execution?.Gap ?? false);
-        effects.Observe(batch, now); presence.Observe(batch, now);
+        effects.Observe(batch, now); presence.Observe(batch, now); milling.Observe(batch, now);
         actions.Observe(batch, now); changes.Observe(batch, now); impacts.Observe(batch, now);
         bool newPresentation = before == null || finiteProgress || PresentationPacing.ShouldPresent(before, current);
         if (newPresentation) presentationGeneration++;
@@ -136,7 +138,7 @@ internal sealed class MatchPresentationLifecycle
     private void ClearTransientFeedback(bool rebase = false)
     {
         presentationGeneration++;
-        activity.Clear(); effects.Clear(); presence.Clear(); pacing.Reset();
+        activity.Clear(); effects.Clear(); presence.Clear(); milling.Clear(); pacing.Reset();
         actions.Clear(); changes.Clear(); impacts.Clear(); mana.Clear(); priority.Clear();
         stackArrival.Clear();
         finiteBeatUntil = 0;

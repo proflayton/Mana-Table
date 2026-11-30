@@ -357,6 +357,7 @@ internal static class HeadlessEngineSmoke
                 await AiResourceQualificationJourney.RunAsync(engine, paths.Profile, Check);
                 await PriorityResponsesEngineJourney.RunAsync(engine, paths.Profile, Check);
                 await AiRepeatedCadenceEngineJourney.RunAsync(engine, paths.Profile, Check);
+                await AiRepeatedCadenceEngineJourney.RunAsync(engine, paths.Profile, Check, tribute: true);
                 await PolledFanoutEngineJourney.RunAsync(paths, verifiedRuntime!, Check);
                 await AiReleaseGoldens.RunAsync(engine, paths.Profile, Check);
                 await CooperativeEncounterEngineJourney.RunAsync(engine, paths.Profile, deck.Id, Check);
