@@ -117,6 +117,18 @@ internal static class NativeRulesRegression
         check(game.View(First).StepPassed && game.View(First).Priority == null,
             "An empty-stack pass round hands an explicit boundary to future turn structure rather than inventing a phase or timer");
 
+        var interrupted = new RulesKernel(Position());
+        Play(interrupted, First, new Move.TapForMana(Face(interrupted, First, 1)));
+        Play(interrupted, First, new Move.Cast(Face(interrupted, First, 2), new Target.Player(Second), Mana((Color.Red, 1))));
+        Play(interrupted, First, new Move.Pass());
+        Play(interrupted, Second, new Move.TapForMana(Face(interrupted, Second, 3)));
+        Play(interrupted, Second, new Move.Pass());
+        check(interrupted.View(First).Stack.Length == 1 && interrupted.View(First).Priority == First,
+            "A mana activation interrupts consecutive passes: an earlier pass cannot resolve the stack after a later action (CR 117.4)");
+        Play(interrupted, First, new Move.Pass());
+        check(interrupted.View(First).Status == MatchStatus.Won,
+            "After a mana activation, a fresh complete pass round resolves normally without a presentation acknowledgment");
+
         game = new(Position());
         long revision = game.View(First).Revision; var source = Face(game, First, 1);
         var racing = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => Task.Run(() => game.Submit(First, revision, new Move.TapForMana(source)))));

@@ -32,6 +32,10 @@ typed step boundary for a future turn-structure coordinator. They do not silentl
 skip untap, draw, combat or cleanup. These references describe the implemented
 slice, not compliance with entire numbered rules sections.
 
+A mana activation retains its controller's priority and restarts the consecutive
+pass round (117.3c, 117.4). The regression checks that an earlier pass cannot
+resolve a spell after another player takes that intervening action.
+
 One serialized owner admits a move against its revision and commits one immutable
 state. An invalid payment or stale object reference changes nothing. Distinct
 player, physical card, incarnation and stack identities avoid substituting one

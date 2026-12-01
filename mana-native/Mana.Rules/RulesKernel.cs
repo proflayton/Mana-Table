@@ -103,7 +103,7 @@ public sealed class RulesKernel
             var source = state.Cards[mana.Source.Card]; var color = source.Rules.BasicMana!.Value;
             var player = state.Players.Single(player => player.Id == actor);
             events.Add(new RuleEvent.ManaProduced(source.Ref, actor, color));
-            return state with { Cards = state.Cards.SetItem(source.Id, source with { Tapped = true }),
+            return state with { Passes = 0, Cards = state.Cards.SetItem(source.Id, source with { Tapped = true }),
                 Players = Replace(state.Players, player with { Mana = player.Mana.SetItem(color, checked(player.Mana.GetValueOrDefault(color) + 1)) }) };
         }
         if (move is Move.Cast cast) {
