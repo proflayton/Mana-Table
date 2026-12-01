@@ -22,6 +22,15 @@ and next owned response, dispatches the exact current pass, then observes the sa
 game advancing. This proves isolation of this failure class, not reproduction of
 the friend's unknown original card sequence or complete engine rules coverage.
 
+## Native rules replacement: initial foundation
+
+The 30 November direction is a new C# rules engine using Wizards' Comprehensive
+Rules and official card text, with MTGA as the gameplay interaction reference.
+The [native foundation](../../mana-native/Mana.Rules/README.md) records sources,
+the tested initial main-phase slice and explicit missing capabilities. It has no
+Forge dependency and is referenced only by tests. The shipping composition still
+uses Forge; existing decks are not admitted to the incomplete native kernel.
+
 ## Fixed-output filter payment: source candidate
 
 Human Auto pay uses Forge's payment utility. A bounded forward witness now admits

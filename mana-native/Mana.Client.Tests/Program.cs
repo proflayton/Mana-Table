@@ -10,6 +10,11 @@ if (args.Contains("--verify-failure-reporting"))
     throw new InvalidOperationException("Controlled test-runner failure reporting check.");
 int checks = 0;
 void Check(bool value, string description) { if (!value) throw new Exception(description); checks++; Console.WriteLine(description); }
+if (args.Contains("--native-rules-checks")) {
+    await NativeRulesRegression.RunAsync(Check);
+    Console.WriteLine($"Passed {checks} native rules checks."); return 0;
+}
+if (args.Length == 0) await NativeRulesRegression.RunAsync(Check);
 if (args.Contains("--ai-decision-quality-checks")) {
     await AiPolicyRegression.RunAsync(Check);
     await AiLibraryAcquisitionRegression.RunAsync(Check);
