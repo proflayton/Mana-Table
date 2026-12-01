@@ -375,6 +375,10 @@ off also silences the cue. Routine Auto windows and repeated stack-drain alerts
 stay quiet; notices never repeat continuously while you read or decide.
 Click an opponent's portrait/name to focus that player's field when you are not
 choosing a player target. Camera movement does not select or play a card.
+Source candidate: every player's command zone, library, graveyard and exile sit
+on the wood beside their battlefield, outside the play mat. They follow the same
+seat and camera. Click a pile or its caption to inspect it; Home returns to the
+whole table. Empty zones and partner commanders keep their own fixed places.
 Zone piles open browsers containing only the cards your player can see. Your own
 graveyard, exile and command browsers can offer engine-authorized actions,
 including Flashback when available. Hidden hands show anonymous backs.
@@ -439,6 +443,13 @@ reduced motion shows current values immediately. Click an indicator for names
 and current totals. This is separate from untapped lands and other mana sources.
 Mana normally empties as steps and phases end; effects can retain or convert it.
 The display follows the actual pool during priority, payment and those changes.
+Source candidate, not yet in the published installer: cost previews and mana
+payments also show Mana available, including floating mana and supported unused
+sources. A + means the total may omit other usable resources. When announcing X,
+Estimated max X reserves the fixed mana cost and divides the remaining budget
+across every X symbol. Conditional sources and cost changes may affect it.
+The estimate updates with current resources; choose X and confirm as usual.
+An unavailable estimate leaves the ordinary manual choice in place.
 Source candidate: automatic mana prefers the larger supported output among
 equivalent tap-only modes on the same card. Numeric costs can use colored or
 colorless mana; a specific {C} cost still needs colorless mana. An any-one-color
@@ -574,8 +585,8 @@ During a required hand-card choice, including mulligan bottoming or discarding,
 clicking a card reads it. Choose card beside that face makes the selection;
 Deselect removes an existing choice when available. Complete any remaining
 confirmation in the decision controls. Reading alone never chooses the card.
-Source candidate: Activation stops - N beside Auto opens a list of your available
-and skipped activations. The list separately shows how many Auto is skipping.
+Source candidate: Auto - Stops - N beside Auto opens a list of your available
+and skipped cards and activations. The list separately shows how many Auto is skipping.
 Each entry shows the full card name, ability rules and whether it stops Auto.
 Select it to read its exact ability under Auto - This activation. Separate
 abilities on the same card have their own entries and rules; a long preview
@@ -583,8 +594,10 @@ offers Read complete ability. Back to list returns to those entries.
 Back to table, Escape or clicking outside collapses the
 expanded view. Opening, reading and closing change no passing preference.
 Skip this activation lets Auto pass when that ability is your only play, until
-your next turn. Stop for this ability restores that stop. You can still activate
-a skipped ability manually, and other available responses still stop Auto.
+your next turn. Source candidate: a held instant such as March of Swirling Mist
+also offers Skip this card, covering all casting options for that individual copy.
+Stop for this play restores the stop. You can still play a skipped card or ability
+manually, and other available responses still stop Auto.
 Hold and Full control pause automatic passing.
 If that exact activation expires, its reader closes. A source without a current
 card handle keeps its disclosed name and rules without guessing artwork.

@@ -96,6 +96,7 @@ internal static class ForgeSnapshotDecoder
                 && !HandReductionFacts.IsCurrent(snapshot)) throw Invalid();
             var operations = new ActionOperationValidation(snapshot);
             foreach (var item in snapshot.Stack) operations.ValidateCommitted(item);
+            if (snapshot.Decision?.Payload is NumberPayload { ManaInvestment: { } numeric }) ManaFundingFacts.ValidateNumeric(snapshot, numeric);
             if (snapshot.Decision?.Payload is PaymentPayload payment) {
                 if (payment.FundingContext is { } funding) ManaFundingFacts.Validate(snapshot, funding, payment.PayerId);
                 var payer = snapshot.Players.FirstOrDefault(player => player.Id == (payment.PayerId ?? snapshot.ViewerId));

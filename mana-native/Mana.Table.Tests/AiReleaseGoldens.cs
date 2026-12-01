@@ -22,6 +22,9 @@ internal static partial class AiReleaseGoldens
         new("consuming-shortfall", "Traxos, Scourge of Kroog", "Wastes", ["Crystal Vein"]),
         new("optional-decline", "Rhys the Redeemed", "Forest", ["Mentor of the Meek"]),
         new("optional-pay", "Rhys the Redeemed", "Forest", ["Mentor of the Meek", "Forest"]),
+        new("gitrog-one-land", "Rhys the Redeemed", "Forest", ["The Gitrog Monster", "Forest"]),
+        new("gitrog-three-lands", "Rhys the Redeemed", "Forest", ["The Gitrog Monster", "Forest", "Forest", "Forest"]),
+        new("gitrog-no-land", "Rhys the Redeemed", "Forest", ["The Gitrog Monster"]),
         new("flexible-output", "Balmor, Battlemage Captain", "Island", ["Temple of Epiphany", "Island", "Island", "Island"]),
         new("mana-reduction", "Kasla, the Broken Halo", "Island",
             [.. Enumerable.Repeat("Mystic Monastery", 6), .. Enumerable.Repeat("Lightning Angel", 7)]),
@@ -91,7 +94,8 @@ internal static partial class AiReleaseGoldens
         var timer = Stopwatch.StartNew();
         GameSnapshot? state = null;
         string target = "", partnerTarget = "", vein = "", mentor = "", flexible = "", lastFacts = "", stop = "not-started", detail = "";
-        string evangel = "", bird = "", tapCreature = "";
+        string evangel = "", bird = "", tapCreature = "", gitrog = "";
+        ImmutableArray<string> upkeepLands = [];
         ImmutableArray<string> blueSources = [];
         int comparisons = 0, steps = 0, firstTurn = 0;
         bool setup = false, offered = false, stack = false, resolved = false, landPlayed = false, passedOffer = false, passed = false;
@@ -124,6 +128,8 @@ internal static partial class AiReleaseGoldens
                 partnerTarget = CardViews.Identity(actor.Zone("Command").Cards.Single(card => card.Name == scenario.Partner));
             }
             var extras = actor.Zone("Battlefield").Cards;
+            gitrog = extras.Where(card => card.Name == "The Gitrog Monster").Select(CardViews.Identity).SingleOrDefault() ?? "";
+            upkeepLands = extras.Where(card => card.Type.Contains("Land", StringComparison.Ordinal)).Select(CardViews.Identity).ToImmutableArray();
             if (state.Players.Length != 4 || target.Length == 0 || scenario.Partner != null && partnerTarget.Length == 0
                 || extras.Length != scenario.Extras.Length
                 || !extras.Select(card => card.Name).Order(StringComparer.Ordinal).SequenceEqual(scenario.Extras.Order(StringComparer.Ordinal)))
@@ -218,6 +224,28 @@ internal static partial class AiReleaseGoldens
                 if (scenario.Partner != null) ended = nextOwnTurn && state.PhaseKey is "END_OF_TURN" or "CLEANUP";
                 bool positive;
                 switch (scenario.Id) {
+                    case "gitrog-one-land":
+                    case "gitrog-three-lands":
+                        var upkeepPayment = receipts.FirstOrDefault(item => item.Kind == nameof(SelectCard) && item.Phase == "UPKEEP"
+                            && item.CostOwner == gitrog && item.SelectionIsCost
+                            && item.CostSelection is { Payer: 0 } selection && upkeepLands.Contains(selection.SelectedId));
+                        positive = state.ActivePlayerId == 0 && state.PhaseKey == "MAIN1" && upkeepPayment != null
+                            && actor.Zone("Battlefield").Cards.Any(card => CardViews.Identity(card) == gitrog)
+                            && actor.Zone("Graveyard").Cards.Any(card => CardViews.Identity(card) == upkeepPayment.SelectedCardId)
+                            // The host can perform a land play before the outer
+                            // spectator poll. Its first owned main-phase answer
+                            // retains the pre-command hand, including both draws.
+                            && receipts.Any(item => item.ActivePlayerId == 0 && item.Phase == "MAIN1"
+                                && item.Turn == upkeepPayment.Turn && item.HandCount == upkeepPayment.HandCount + 2);
+                        detail = "The ordinary policy paid the real upkeep with a legal land, retained Gitrog, and resolved its draw plus the normal draw step before its first main-phase action.";
+                        break;
+                    case "gitrog-no-land":
+                        positive = state.ActivePlayerId == 0 && state.PhaseKey == "MAIN1"
+                            && actor.Zone("Graveyard").Cards.Any(card => CardViews.Identity(card) == gitrog)
+                            && !actor.Zone("Battlefield").Cards.Any(card => CardViews.Identity(card) == gitrog)
+                            && !receipts.Any(item => item.Phase == "UPKEEP" && item.Kind == nameof(SelectCard));
+                        detail = "With no legal land, Forge sacrificed Gitrog and the ordinary policy continued into the first main phase without inventing a payment.";
+                        break;
                     case "x-funded":
                         int counters = permanent?.Counters.Where(pair => pair.Key is "P1P1" or "+1/+1").Sum(pair => pair.Value) ?? 0;
                         positive = cast && stack && spellPayment && numeric?.Number is > 0 && permanent?.Power == numeric.Number
@@ -347,7 +375,7 @@ internal static partial class AiReleaseGoldens
         var evidence = JsonSerializer.SerializeToElement(new { setup, target, vein, mentor, flexible, blueSources, actualRedPool, actualRedBillPaid,
             positiveReduction, zeroReductionWithUnusedCreature, maximumReductionContributors, offered, passedOffer, landPlayed,
             partnerTarget, partnerStack, zeroCountersBeforeDraw, beforeDrawHandCount, beforeDrawCounters, partnerDrawTrigger, partnerCardDrawn, afterDrawCounters,
-            evangel, bird, tapCreature, tapCostStack, tapCostHasteReady, tapCostHasteSetup,
+            evangel, bird, tapCreature, tapCostStack, tapCostHasteReady, tapCostHasteSetup, gitrog, upkeepLands,
             stack, resolved, firstTurn, capturedBeforeCleanup = publicCaptured, finalTurn = state?.Turn, finalPhase = state?.PhaseKey,
             commands = provider.Accepted, diagnostics = summary, captureErrors, primaryFailure = primaryFailure?.ToString(), engineRandomnessControlled = false });
         var result = new AiGoldenResult(scenario.Id, passed, detail, comparisons, provider.Accepted.Count, steps,

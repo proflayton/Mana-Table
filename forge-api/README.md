@@ -7,6 +7,13 @@ backed by Forge's rules and Mana Table's whole-seat AI policy.
 `forge-core`. It creates no Swing or LibGDX UI; `HeadlessPlatform` supplies the
 shared controller's platform services and preferences.
 
+Nonmana costs paid during ability resolution retain the same read-only cost
+ownership as announcement payments: current part, payer, ability and remaining
+bill. Existing private `selectionIsCost`/`costPayment` facts describe that current
+cost rather than its parent effect. This corrects the existing projection;
+it adds no command or wire field. See the
+[Gitrog audit](../docs/Development/Mana-Table-Gitrog-Audit.md) for the reproduction.
+
 The [Windows MonoGame client](../mana-native/README.md) consumes `DesktopEngine`
 through private stdin/stdout JSON pipes. The host provides deck persistence,
 practice, AI games and multiplayer seats. Build with `mvn -pl forge-api -am verify`;
@@ -287,6 +294,14 @@ read-only `funding`. Funding groups production routes by physical source, with
 pool counts and explicit knowledge/eligibility. It contains no action IDs or
 card keys. The initial own-battlefield/unrestricted-pool projection is partial;
 it can witness nominal funding but cannot certify that no other resources exist.
+The owning human number prompt also exposes that same frozen object as optional
+`manaInvestment`. It is captured once with the private facts, under the same
+audience, dialog, board and source-version fences. Other viewers do not receive
+the owner's prompt. Older providers omit the property; an unavailable source
+can produce null. Ordinary number dialogs have no investment metadata. Native
+clients validate its source, resource ownership, pool and absence of action keys
+before displaying available mana or an estimated maximum X. The existing number
+bounds still own the answer; this additive display field grants no commands.
 All current decision families share one retained, per-seat publication owner,
 including plain number, text and allocation callbacks and ordinary priority,
 combat and opening-hand inputs. The complete AI cost context is copied with the
@@ -294,7 +309,7 @@ human board; an observation cannot reread a later global cost entry or mutable
 cost amount. Payment, selection and numeric projection helpers feed that same
 owner rather than maintaining separate stamped captures. Live answer eligibility,
 source-action discovery and exact unfinished response futures retain their own
-existing authority. This changes no wire fields or command permissions.
+existing authority. Command permissions are unchanged.
 An announcement's private numeric facts share its audience publication and
 visibility reconciliation. Retained observation reads a frozen copy, scoped to
 the current dialog, board and source version, without reopening abilities or
@@ -1759,12 +1774,16 @@ actions reported in that same observation remain interrupting. A missing flag
 means true; clients must not infer an exemption from `kind`, phase or message.
 
 Priority prompts also expose `priorityAbilities`, with opaque ability `id`,
-prompt-scoped `sourceCardKey`, `sourceName`, `text`, and `ignoredUntilNextTurn`.
+prompt-scoped `sourceCardKey`, `sourceName`, `text`, `ignoredUntilNextTurn`, and
+optional `isSpell` (absent/false means an activation).
 `matchAction {action: "setAbilityAutoPass", sessionId, promptId, abilityId,
-ignored: true}` tells Auto to disregard that exact activated ability until the
+ignored: true}` tells Auto to disregard that exact stop until the
 start of the seat's next turn. It changes a preference without consuming priority
-or activating the card. Other abilities on the same card, another copy, playable
-spells and land plays still require a response. Incomplete scans never permit Auto.
+or playing the card. For an activation, only that ability is skipped. For a spell,
+the stop covers all casting alternatives of that exact card timestamp and zone;
+fresh copied casting abilities cannot silently lose the preference. Another
+physical copy, unskipped spells, other activations and land plays still require a
+response. The card remains manually playable. Incomplete scans never permit Auto.
 Policies expire when that seat starts its next turn, including extra turns, and
 are revoked when a subsequent scan finds that the source changed zones, instance,
 or controller. They are never saved across matches.

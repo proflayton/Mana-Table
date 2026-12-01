@@ -12,8 +12,9 @@ public static class PlayerPlaymat
     public static Rectangle CanonicalBounds => new(0, 0, 512, 288);
     // A fixed physical perimeter supports the mats and seat-side personal rows.
     // Portraits and held hands remain fixed seat HUD objects.
-    public static Rectangle TabletopPlacement => new(72, 136, 1456, 708);
-    public static Rectangle PersonalArea => new(162, 144, 188, 132);
+    public static Rectangle TabletopPlacement => new(8, 16, 1584, 828);
+    // The personal row is furniture on the wood, beyond the cloth's hem.
+    public static Rectangle PersonalArea => new(0, 300, 512, 132);
     public static Rectangle CanonicalCounterBand => new(12, 216, 150, 60);
 
     public static Rectangle Bounds(int seat, bool duel = false) => Project(seat, CanonicalBounds, duel);

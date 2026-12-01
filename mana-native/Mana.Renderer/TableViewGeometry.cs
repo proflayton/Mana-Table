@@ -11,9 +11,19 @@ public static class TableViewGeometry
     // Overview depends only on configured furniture. Card counts and live
     // characteristics cannot reframe the table while somebody is playing.
     public static BoardView Overview(TableScene scene) => Overview(scene.Seats.Count);
-    public static BoardView Overview(int players) => players <= 4 ? BoardView.Identity
-        : BoardView.Frame(TableSurfaceProjection.Surface(TableSeatFrame.Tabletop(players)).Bounds,
-            new Rectangle(36, 226, 1528, 456), 1);
+    public static BoardView Overview(int players)
+    {
+        if (players <= 4) return BoardView.Identity;
+        var table = TableSeatFrame.Tabletop(players);
+        // Frame the same physical corners that paint the tabletop. A surface
+        // pose's conservative envelope grows excessively over a deep table.
+        var corners = new[] { new Vector2(table.Left, table.Top), new Vector2(table.Right, table.Top),
+            new Vector2(table.Right, table.Bottom), new Vector2(table.Left, table.Bottom) }.Select(TableSurfaceProjection.Project).ToArray();
+        int left = (int)MathF.Floor(corners.Min(point => point.X)), top = (int)MathF.Floor(corners.Min(point => point.Y));
+        var bounds = new Rectangle(left, top, (int)MathF.Ceiling(corners.Max(point => point.X)) - left,
+            (int)MathF.Ceiling(corners.Max(point => point.Y)) - top);
+        return BoardView.Frame(bounds, new Rectangle(34, 206, 1532, 520), 1);
+    }
 
     private static IEnumerable<Rectangle> ZoneFootprints(SeatGeometry geometry)
     {

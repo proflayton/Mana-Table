@@ -986,6 +986,24 @@ facts without constructing a pretend priority input or granting activation
 permission. The current Forge projection covers a partial own-battlefield and
 unrestricted-pool subset: a usable subset can witness nominal funding, but its
 absence cannot prove an overall shortfall. The actual payment remains authority.
+The owning human number prompt can carry the same captured `NumericDecision` as
+optional `NumberPayload.ManaInvestment`. Legacy providers and ordinary integer
+dialogs leave it absent. Validation binds it to the current disclosed source,
+viewer-owned resources and actual pool, rejecting action handles. No additional
+live rules query or command is introduced by rendering this context.
+
+`ManaMaximumPlanner` uses the existing bounded assignment core to estimate total
+available mana and affordable X. It counts alternatives once per physical source,
+includes floating mana, reserves a tapped initiating source, and expands every X
+while retaining fixed generic and colored requirements through the shared
+`ManaInvestmentBill`. The AI uses that same bill expansion. Unknown dependencies,
+partial funding, nominal costs and exhausted work bounds cannot certify a maximum.
+The UI marks incomplete totals with `+` and nominal X results as estimated. It
+memoizes by the immutable funding/numeric objects and number range, so a resource
+refresh updates the caption without replacing the same dialog's typed draft.
+Regular cost previews and payments use the same total beside their existing bill;
+if space is insufficient, the normal bill and controls retain precedence.
+
 An optional cast or activation with unknown affordability requires a funded
 nominal witness before this baseline policy commits. Current rules-certified
 payability remains a separate fact. The prospective action and later numeric
@@ -2700,10 +2718,11 @@ It is not a damage forecast or allocation: Forge still owns blocks, damage
 amounts, replacement/prevention and every committing choice. A fresh snapshot
 recomputes the total; no local attack ledger or additional command is introduced.
 
-The source prototype after 0.2.326 gives command cards and the library,
-graveyard and exile piles one `SeatZoneLayout` in the existing personal area of
-each opponent mat. The local seat uses one near-left row alongside its mat,
-leaving the portrait centered above the hand. It binds the current player ID,
+The corrected source candidate gives command cards and the library, graveyard
+and exile piles one `SeatZoneLayout` on the wood outside every mat. Far seats
+use an outer row; side seats use an outer column with upright captions above
+their piles. The local seat retains its near-left row, leaving the portrait
+centered above the hand. It binds the current player ID,
 distinct piles, both actual commander occurrences and upright captions to that
 seat's physical frame. `PileGeometry`
 prepares the exposed top, layers, caption, quantity, exact hit and reservation.
@@ -2720,12 +2739,21 @@ cards reset that placement policy. Close, draw and departure transitions use the
 same current pile top; a departure interpolates all projected-pose fields.
 Moving station objects join canonical camera footprints and are excluded from
 fixed obstacles. Fixed readout preparation does not chase the current camera.
+Focus enlarges the complete setup when it fits; if a longer external row would
+force a zoom-out, it frames the battlefield in the clear shared workspace.
+Overview and panning still reach the same adjacent physical zones. The combat
+group workspace uses those current faces and captions as placement reservations.
 
 The local portrait and phase controls retain their centered seat anchor.
 `SeatGeometry` owns that position and the separate land readout reservation.
-The mat dimensions, role packing, card dimensions, hand and counter band stay
-the same. Command name/quantity rectangles are explicit: stacked at opponent
-stations and inline beneath the local commander pair. This is an experience
+Mat dimensions, battlefield lanes, card dimensions and the counter band remain
+unchanged. `PersonalArea` is outside the canonical cloth. The wood perimeter
+supports those rows, and large-table overview framing uses the same projected
+physical corners as tabletop painting. Five/six-seat near identities leave the
+local hand room; far held backs overlap more tightly at their unchanged face
+size, with the same prepared poses used for paint and HUD clearance.
+Command name/quantity rectangles are explicit: stacked beside side stations
+and inline for near/far rows. This is an experience
 prototype with human review pending; automated ownership and input checks do
 not approve its spatial clarity.
 
@@ -2931,16 +2959,18 @@ decision. `ControlGuidance` remains available to the explicitly opened F1
 reference, with its own input scope; opening it preserves the underlying
 decision and play policy and writes no first-run/completion flag.
 
-Native priority controls offer a per-ability pass preference until the player's
-next turn. `AvailableActions` produces a complete legal activation list alongside
+Native priority controls offer a per-play pass preference until the player's
+next turn. `AvailableActions` produces complete activation and casting lists alongside
 the normal actionable card set. `PriorityAbilityPass` owns opaque handles for an
-exact card timestamp, zone and ability; its controller expires preferences at the
+exact card timestamp and zone. Activations retain their individual ability key;
+spells group the casting alternatives of one physical card, including alternatives
+whose copied ability IDs change between scans. Its controller expires preferences at the
 start of that player's next turn and revokes changed sources on the next scan.
-Ignoring an activation leaves its card usable and highlighted. The engine's
+Ignoring a play leaves its card usable and highlighted. The engine's
 `canAutoPass` permission considers every other available action and treats a
 partial scan as a reason to stop. Required decisions remain manual.
 
-`MatchSession` projects legal activations on the priority prompt and current
+`MatchSession` projects available stops on the priority prompt and current
 preferences in each seat's snapshot. Setting a preference preserves its decision
 and board revision; Undo also works between prompts by updating the seat's copied
 snapshot without reading a running board. The native dock places the setting

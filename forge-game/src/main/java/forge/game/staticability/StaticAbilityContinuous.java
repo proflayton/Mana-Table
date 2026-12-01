@@ -546,10 +546,10 @@ public final class StaticAbilityContinuous {
                 if (params.containsKey("AdjustLandPlays")) {
                     String mhs = params.get("AdjustLandPlays");
                     if (mhs.equals("Unlimited")) {
-                        p.addMaxLandPlaysInfinite(se.getTimestamp());
+                        p.addMaxLandPlaysInfinite(se.getTimestamp(), stAb.getId());
                     } else {
                         int add = AbilityUtils.calculateAmount(hostCard, mhs, stAb);
-                        p.addMaxLandPlays(se.getTimestamp(), add);
+                        p.addMaxLandPlays(se.getTimestamp(), stAb.getId(), add);
                     }
                 }
 

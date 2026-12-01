@@ -340,6 +340,8 @@ public sealed record RevealPayload(ImmutableArray<LibraryChoice> Cards) : Decisi
 // A null range is an integer textbox without a provider-imposed bound.
 public sealed record NumberPayload(string Initial, NumberRange? Range = null) : DecisionPayload
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public NumericDecision? ManaInvestment { get; init; }
     private string initial = DecisionValue.Text(Initial);
     public string Initial { get => initial; init => initial = DecisionValue.Text(value); }
 }

@@ -21,6 +21,7 @@ internal static class ForgeDecisionDecoder
             string kind = Text(prompt, "kind", required: true), purpose = Text(prompt, "purpose");
             if (string.IsNullOrWhiteSpace(id)) throw Invalid();
             bool ordered = Flag(prompt, "ordered"), numeric = Flag(prompt, "numeric");
+            if (Present(prompt, "manaInvestment") && task != "number") throw Invalid();
             bool input = task is "priority" or "mana" or "attack" or "block" or "selection" or "openingHand" or "confirmation";
             bool dialog = task is "choice" or "reveal" or "number" or "text" or "allocate";
             if (!input && !dialog || input && kind != "input" || dialog && kind != task
@@ -95,7 +96,9 @@ internal static class ForgeDecisionDecoder
                     LibraryAcquisition = LibraryAcquisition(prompt, players, viewerId)
                 },
                 "reveal" => new RevealPayload(Reveal(prompt)),
-                "number" => new NumberPayload(Text(prompt, "initial"), kind == "text" ? OptionalNumberRange(prompt) : NumberRange(prompt)),
+                "number" => new NumberPayload(Text(prompt, "initial"), kind == "text" ? OptionalNumberRange(prompt) : NumberRange(prompt)) {
+                    ManaInvestment = Present(prompt, "manaInvestment") ? Field(prompt, "manaInvestment").Deserialize<NumericDecision>(FundingJson) : null
+                },
                 "text" => new TextPayload(Text(prompt, "initial")),
                 "allocate" => Allocation(prompt), _ => throw Invalid()
             };

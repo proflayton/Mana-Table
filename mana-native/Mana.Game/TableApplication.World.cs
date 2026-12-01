@@ -280,8 +280,9 @@ internal sealed partial class TableApplication
         int count = Math.Min(7, player.Zone("Hand").Count);
         int arriving = preferences.ReducedMotion ? 0 : matchPresentation.PendingDraws(player.Id, now);
         var handCenter = SeatHand(player.Id);
+        float stride = match!.Players.Length > 4 && SeatFrameFor(player.Id).IsFar ? 8 : 17;
         for (int card = 0; card < Math.Max(0, count - arriving); card++) {
-            var back = TableLayout.HiddenHand(index, card, count);
+            var back = TableLayout.HiddenHand(index, card, count, stride);
             yield return back with { Center = back.Center + handCenter - TableLayout.SeatHand(index) };
         }
     }

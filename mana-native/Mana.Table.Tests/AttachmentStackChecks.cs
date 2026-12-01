@@ -111,6 +111,20 @@ internal static class AttachmentStackChecks
             frame = app.ReadPresentation();
         }
         void Settle() { for (int n = 0; n < 10; n++) Tick(); }
+        Point EdgePoint(Rectangle edge, string id)
+        {
+            var viewport = RenderViewport.Fit(size, view.DesignHeight);
+            // A thin exposed edge can land between physical pixels after the
+            // whole setup is framed. Use an actually representable pixel and
+            // retain the real pointer path; an unreachable edge still fails.
+            for (int y = edge.Top; y < edge.Bottom; y++)
+            for (int x = edge.Left; x < edge.Right; x++) {
+                var physical = viewport.ToPhysical(new Vector2(x + .5f, y + .5f)).ToPoint();
+                var actual = viewport.ToLogical(physical);
+                if (edge.Contains(actual) && view.HitAt(actual)?.Card?.VisualId == id) return new(x, y);
+            }
+            throw new InvalidOperationException("No physical pointer pixel reaches the exposed attachment: " + id);
+        }
         void ClickEdge(string id)
         {
             var node = frame.Scene!.BattlefieldCard(0, id)!;
@@ -242,7 +256,7 @@ internal static class AttachmentStackChecks
             if (focus.Crowded) {
                 var node = selected.Single(card => card.Id == AttachmentScenario.Foreign);
                 var card = shown[node.Id];
-                var point = node.Attachment!.Edge(card.Display).Center;
+                var point = EdgePoint(node.Attachment!.Edge(card.Display), node.Id);
                 var hit = view.HitAt(point);
                 check(node.Owner == state.ViewerId && node.Attachment.RootOwner == focus.Owner
                         && hit is { Card: { } hitCard } && hitCard.VisualId == node.Id && hitCard.Key == node.Card.Key,

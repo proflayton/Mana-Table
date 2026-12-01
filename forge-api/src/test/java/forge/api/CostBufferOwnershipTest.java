@@ -247,7 +247,7 @@ public class CostBufferOwnershipTest {
         @Subscribe public void counters(GameEventCardCounters event) {
             var entry = game.table.game.costPaymentStack.peek();
             if (entry != null && entry.cost() instanceof CostPutCounter cost && event.newValue() > event.oldValue()) {
-                part = cost; payment = entry.payment(); payments++;
+                part = cost; payment = (CostPayment)entry.payment(); payments++;
             }
         }
     }

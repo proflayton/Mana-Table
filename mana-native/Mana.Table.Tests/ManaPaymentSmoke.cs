@@ -44,6 +44,8 @@ internal sealed class ManaPaymentSmoke : ITableAutomation
     internal static void Run(string profile, Point? dimensions, bool fixtureArt = false)
     {
         var size = dimensions ?? new Point(1000, 740); Prepare(profile);
+        foreach (var captureSize in new[] { new Point(1000, 740), new Point(1540, 980) })
+            ManaMaximumPresentationChecks.Capture(Path.Combine(profile, "mana-maximum-" + captureSize.X), captureSize);
         ICardArtSource ArtSource() => fixtureArt ? new CardReadingArtFixture() : new MagicArtSource(profile);
         var completed = new List<string>();
         var lab = new ExperienceLabSession(ManaPaymentScenario.Id);
@@ -260,6 +262,8 @@ internal sealed class ManaPaymentSmoke : ITableAutomation
         check(view.ManaJourney is { Advice: "Use floating mana", FundingStatus: ManaFundingStatus.Funded }
             && view.ManaSources.Count == 0 && view.Hits.Any(hit => hit.Id == "mana-pool:0:C" && hit.Intent is MatchIntent.SpendFloatingMana),
             "A pool-only witness points to the actual usable glowing pip instead of asking for nonexistent lit source cards");
+        check(view.ManaJourney?.AvailableMana is "Mana available: 2+" or "Mana available: 2+ (1 floating)",
+            "A regular payment totals floating mana and unused sources separately from the smaller exact bill's witness");
         var reductionState = ManaPaymentScenario.Snapshot(14);
         var reduction = (EntitySelectionPayload)reductionState.Decision!.Payload;
         engine.Present(reductionState with { Decision = reductionState.Decision with { Payload = reduction with { Complete = new("Done", false) } } });
@@ -696,6 +700,8 @@ internal sealed class ManaPaymentSmoke : ITableAutomation
         Wait(() => view.ManaJourney is { Payment: false, FundingStatus: ManaFundingStatus.Funded }, () => {
             Check(lab.ManaPaymentReplies.Count == 0 && view.HoverPreview == null,
                 "Hovering a hand cost reads current funding without enlarging the card, spending mana or submitting any action");
+            Check(view.ManaJourney is { AvailableMana: "Mana available: 4+" },
+                "The ordinary hand-cost preview displays the known physical-source total and marks its incomplete projection");
             Check(view.ManaJourney!.Symbols.SequenceEqual(["{1}", "{U}"])
                 && view.ManaSources.Count == 2
                 && view.ManaSources.Count(source => source.SourceId == ManaPaymentScenario.Dual) == 1

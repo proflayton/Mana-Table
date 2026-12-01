@@ -188,18 +188,17 @@ internal static class SharedTableStudyChecks
             check(scene.Seats.All(seat => {
                     var mat = seat.Geometry.PlaymatPlacement!.Value;
                     var inside = mat; inside.Inflate(-PlayerPlaymat.HemInset, -PlayerPlaymat.HemInset);
-                    var personalPlacement = PlayerPlaymat.Project(seat.Index, PlayerPlaymat.PersonalArea, duel);
+                    var personalPlacement = seat.Geometry.ZoneStation!.Placement;
                     var counterPlacement = PlayerPlaymat.Project(seat.Index, PlayerPlaymat.CanonicalCounterBand, duel);
                     var personal = TableSurfaceProjection.Surface(personalPlacement).InteriorBounds();
-                    return inside.Contains(personalPlacement)
-                        && MatLocal(personalPlacement, mat, seat.Index) == PlayerPlaymat.PersonalArea
+                    return !mat.Intersects(personalPlacement) && scene.TabletopPlacement.Contains(personalPlacement)
                         && seat.Geometry.PublicCounterArea is { } counters && inside.Contains(counterPlacement)
                         && counters == TableSurfaceProjection.Surface(counterPlacement).InteriorBounds()
                         && MatLocal(counterPlacement, mat, seat.Index) == PlayerPlaymat.CanonicalCounterBand
                         && seat.Battlefield.SelectMany(cluster => cluster.Cards).Where(card => card.Attachment == null)
                             .All(card => !personal.Intersects(card.StudyFamily!.Bounds) && !counters.Intersects(card.StudyFamily.Bounds));
                 }),
-                $"{playerCount}-player viewer {viewer}: reserved personal mat space and local counter band remain clear of whole card families");
+                $"{playerCount}-player viewer {viewer}: the off-mat personal station and local counter band remain clear of whole card families");
             check(mats.All(mat => mats.Where(other => other != mat).All(other =>
                     Math.Max(Math.Max(other.Left - mat.Right, mat.Left - other.Right),
                         Math.Max(other.Top - mat.Bottom, mat.Top - other.Bottom)) >= PlayerPlaymat.MinimumGap)),

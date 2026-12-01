@@ -14,6 +14,7 @@ internal static partial class HeadlessPresentationSmoke
     private static void CheckPriorityAbilityPreferences(string profile, Action<bool, string> check,
         List<object> trace, List<object> performance)
     {
+        CheckPrioritySpellPreference(profile, check, trace, performance);
         var state = PriorityAbilitySmoke.Example();
         var priority = (PriorityPayload)state.Decision!.Payload;
         var first = priority.Abilities.Single();
@@ -102,5 +103,35 @@ internal static partial class HeadlessPresentationSmoke
                     && run.View.HitAt(battlefieldPoint)?.Id != battlefield.Id,
                 gesture + " retains overlay input ownership instead of exposing underlying priority or battlefield targets");
         }
+    }
+
+    private static void CheckPrioritySpellPreference(string profile, Action<bool, string> check,
+        List<object> trace, List<object> performance)
+    {
+        var state = PriorityAbilitySmoke.Example();
+        var march = new Card { Key = "march", VisualId = "march", Name = "March of Swirling Mist", ArtName = "March of Swirling Mist",
+            Type = "Instant", ManaCost = "{X}{U}", Text = "Up to X target creatures phase out.", Selectable = true };
+        var stop = new PriorityAbility("march-stop", march.Key, march.Name, march.Text, false) { IsSpell = true };
+        state = state with { Players = state.Players.Select(player => player.Id != state.ViewerId ? player : player with {
+            Zones = player.Zones.Select(zone => zone.Name == "Hand" ? zone with { Count = 1, Cards = [march] }
+                : zone.Name == "Battlefield" ? zone with { Count = 0, Cards = [] } : zone).ToImmutableArray()
+        }).ToImmutableArray(), Decision = state.Decision! with { Payload = ((PriorityPayload)state.Decision.Payload) with { Abilities = [stop] } } };
+        using var run = new Runner(profile, "march-explicit-skip", state, trace, performance);
+        run.Tick("march-current"); run.View.SetHeld(true); run.View.SetAutomatic(true);
+        run.Until(() => !run.View.Busy && !run.View.ActivityOpen && run.Frame.Hits.Any(hit => hit.Id == "ability-auto-pass-open"), "march-skip-ready");
+        run.ClickHit("ability-auto-pass-open"); run.ClickHit("ability-read:march-stop");
+        check(Text(run.Frame).Contains("Auto · This card") && Text(run.Frame).Contains("Skip this card")
+                && Text(run.Frame).Any(text => text.StartsWith("All casting options for this copy", StringComparison.Ordinal)) && run.Engine.Replies.Count == 0,
+            "The held March reader clearly offers a per-copy spell skip, and reading it neither casts nor passes");
+        run.ClickHit("ability-pass:march-stop");
+        run.Until(() => !run.View.Busy && run.Engine.Replies.Count == 1 && run.View.Match?.Revision == run.Engine.State.Revision, "march-skip-acknowledged");
+        check(run.Engine.Replies is [IgnorePriorityAbility { AbilityId: "march-stop" }]
+                && run.View.Match?.IgnoredPriorityAbilities is [{ IsSpell: true, IgnoredUntilNextTurn: true }]
+                && run.View.Match.Viewer!.Zone("Hand").Cards.Single().VisualId == march.VisualId,
+            "The existing Skip gesture sends only the exact March preference and preserves the card in hand");
+        run.ClickHit("ability-undo:march-stop");
+        run.Until(() => !run.View.Busy && run.Engine.Replies.Count == 2 && run.View.Match?.Revision == run.Engine.State.Revision, "march-skip-restored");
+        check(run.Engine.Replies[1] is RestorePriorityAbility { AbilityId: "march-stop" } && run.View.Match!.IgnoredPriorityAbilities.IsEmpty,
+            "Stop for this play restores the same held March without playing it or changing Auto and Hold");
     }
 }

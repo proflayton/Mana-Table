@@ -1713,8 +1713,12 @@ combat. Receipt regressions reject foreign seats, non-allies, cost selections
 and missing owner, execution, target or baseline facts. The enemy-removal golden
 keeps its declared lethal target and surviving ally/nonlethal enemy checks.
 
-The AI release evaluation retains those thirteen goldens in their original order
-and appends `typed-return-vigilance-elimination` as the fourteenth. Its test-only
+The AI release evaluation includes the existing fourteen goldens and three
+Gitrog upkeep cases: one legal land, several legal lands, and no legal land.
+The ordinary policy must pay a current land cost, keep Gitrog, and resolve its
+draw plus the draw step; the no-land control must let Forge sacrifice Gitrog and
+continue. These controlled proofs do not claim strategy qualification.
+`typed-return-vigilance-elimination` uses a test-only
 pregame fixture supplies six printed 2/2 vigilance creatures, Crossroads haste,
 Power Play's first turn, three single blockers, and a remaining prowess creature
 and zero-power defender. Normal policy inputs must stage six exact current
@@ -2425,6 +2429,29 @@ field, and rejects future, duplicate, foreign, nonimpact and oversized entries.
 These are controlled memory regressions, not evidence that a particular live
 match made tactically sound or socially engaging decisions.
 
+Source candidate: available-mana and maximum-X checks run in the default
+`Mana.Client.Tests` and full headless presentation inventory used by CI. Focus
+the calculation with `Mana.Client.Tests --mana-maximum-checks`, and the owning
+wire, numeric input, resource refresh and legacy fallback with
+`Mana.Table.Tests --smoke-headless-presentation --presentation-group mana-maximum
+--profile <fresh-profile>`. The existing
+`Mana.Table.Tests --smoke-mana-payment --headless --profile <fresh-profile>`
+also checks totals beside the normal hand-cost preview and actual payment.
+The calculation suite compares repeated-X/fixed-cost results with exhaustive
+small assignments and checks source reuse, floating mana, reserved taps, partial
+knowledge and work limits. Presentation checks use physical pointer input at
+1000x740 and 1540x980, 130% text, reduced motion, and verify that a resource refresh
+updates the estimate while retaining typed X and sending no action.
+`Mana.Table.Tests --capture-mana-maximum --size 1000x740 --profile <fresh-profile>`
+renders an authored Hydroid Krasis X prompt to `mana-maximum-window.png` and a
+regular payment to `mana-available-payment-window.png`; repeat
+with `--size 1540x980`. These fixture captures establish layout, not real rules
+or human UX approval. CI's mana-payment UI suite renders both sizes after loading
+its software graphics driver and retains their PNGs in native UI evidence.
+The headless presentation lane keeps its four graphics-free modes.
+Java's numeric publication check independently verifies
+that the owning public prompt and private numeric facts share the retained copy.
+
 Numeric investment checks use typed announcement ownership and read-only
 funding facts. They cover fixed and repeated-X costs, physical-source reuse,
 partial/unsupported funding, bounded work and current source identity. Java's
@@ -2699,14 +2726,21 @@ establish human discoverability or real JVM latency. Review the rendered
 priority action at 1000 x 740 and 1540 x 980 with enlarged text.
 
 `PriorityContinuationChecks` runs in the existing headless presentation lane.
+Source candidate: `AbilityAutoPassTest` now uses real March of Swirling Mist
+games to check per-copy skip/restore, private visibility, fresh rules scans and
+manual casting into the ordinary X choice. `--smoke-headless-presentation
+--presentation-group priority-abilities` also exercises the held-card reader's
+Skip/Stop pointer path without submitting a cast or pass. The full inventory
+includes that group; existing activation, expiry, stale scope and incomplete-scan
+controls remain in the same CI runners.
 Source candidate: its routine-Auto journey and the existing
 `PriorityAbilitySmoke` journey cover the larger portrait-adjacent
-Take control action and visible **Auto · Abilities · N** button. The headless
+Take control action and visible **Auto · Stops · N** button. The headless
 artwork handoff also keeps that button reachable for current unskipped options
 when ordinary Auto has no decision dock, and checks its measured control surface.
 Opening the entry or reading a row must send no command or change a preference.
 Each expanded row has a separate direct **Skip until next turn** or **Stop for
-this ability** button, while its name/rules open the complete noncommitting reader.
+this play** button, while its name/rules open the complete noncommitting reader.
 Pointer checks must exercise direct Skip and Stop without entering that reader,
 distinguish its full-reader actions and Back to table, preserve a second
 ability's preference, retain manual activation, and close an expired selected
@@ -3026,13 +3060,26 @@ no gameplay command. The centered-portrait revision also combines a full seven-c
 hand, both partners, six floating mana colors and two public counter types. Actual
 pile, caption, commander backing/shadow and count paint must clear the prepared
 portrait/phase/mana/hand targets; public state and zone hits retain their owner.
-The near row is checked on the table beside its mat, closer to that mat than any
-foreign mat; opponent rows stay inside their cloth. Automatic focus includes
+Every personal station is checked on the wood outside all mats, closest to its
+own mat. Actual commander/pile faces and upright captions must clear the owner's
+cloth as well as foreign cloth. The same checks cover five/six-seat rows, full
+libraries, six/seven painted held backs, multi-digit mana, owner-aligned complete
+readouts, local hand/priority controls and both supported window sizes.
+Thin exposed attachment edges use a physical pixel that round-trips through the
+actual viewport mapping, and still fail if no real pointer pixel reaches them.
+Automatic focus includes
 the complete physical setup, and the wood support check consumes the prepared
 pile plan rather than rebuilding an obsolete label. Explicit table-placement
 checks also keep a public spread,
 play-access fan and full reader separate from its physical origin. These checks
 do not establish human acceptance of the prototype or cached artwork quality.
+For authored native review, run `Mana.Table.Tests --capture-large-table
+--capture-view zones --size 1000x740 --profile <fresh-profile>` and repeat at
+1540x980. `--art-cache <copied-art-profile>` can reuse existing artwork without
+writing to a live game profile. This saves `four-seat-overview-window.png` and
+an artwork-completeness receipt; missing art remains explicitly reported. The
+default table capture still covers six seats. These images establish layout,
+not rules correctness or human acceptance.
 The old assertion that every card must avoid an always-empty action rectangle
 is replaced by the actual pending-attention/source/target journeys: temporary
 attention must retain current legal card targets and their real displayed hit

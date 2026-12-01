@@ -159,17 +159,24 @@ internal static class FiniteServerObservationRegression
 
     private static async Task Lifetime(string retirement, Action<bool, string> check)
     {
-        var clock = new Clock(); var initial = Initial(); var port = new Port(initial, clock);
+        var clock = new Clock(); var initial = Initial(); var port = new Port(initial, clock) { HoldFirstRead = true };
         var session = new ClientSession(port, clock: clock); session.Accept(initial); var intent = Arm(initial);
         int failures = 0; session.Failed += _ => failures++;
         check(session.AdvanceFinite(intent, (_, _) => false), "A real session starts the pending server wait before " + retirement);
         try {
-            await Until(() => clock.Pending > 0 || port.Reads > 1, session.Pump);
+            await Until(() => port.FirstRead.Task.IsCompleted, session.Pump);
+            check(clock.Pending > 0 && !clock.ScheduledAt(50),
+                "A provider deadline alone cannot certify the acknowledged-grant polling timer before " + retirement);
+            port.ReleaseFirst.TrySetResult();
+            // ProviderWork uses this clock for its operation deadline too. A
+            // pending timer while the read is still running is not the50ms
+            // acknowledged-server wait this lifecycle test is exercising.
+            await Until(() => clock.ScheduledAt(50) || port.Reads > 1, session.Pump);
             check(clock.Pending == 1 && port.Reads == 1 && port.Commands is [GrantFiniteStackYield],
                 "The actual client owner reaches an acknowledged-grant timer without a second full read before " + retirement);
             if (retirement == "hold") {
                 clock.Advance(349);
-                await Until(() => port.Reads >= 2 && clock.Pending > 0, session.Pump);
+                await Until(() => port.Reads >= 2 && clock.ScheduledAt(350), session.Pump);
                 check(port.ReadStarts.SequenceEqual([0L, 349L]),
                     "Hold is exercised during the final1ms slice-capped wait after a349ms passive read");
             }
@@ -178,7 +185,7 @@ internal static class FiniteServerObservationRegression
             if (retirement == "hold") { intent.Pause(); session.CancelAdvance(); }
             else if (retirement == "reset") session.Reset();
             else session.Close();
-            await Until(() => port.RevokeRead.Task.IsCompleted && (retirement == "close" || !session.Busy),
+            await Until(() => port.RevokeRead.Task.IsCompleted && clock.Pending == 0 && (retirement == "close" || !session.Busy),
                 retirement == "close" ? null : session.Pump);
             check(clock.ElapsedMilliseconds == timeBeforeCleanup && clock.Pending == 0 && port.Commands is [GrantFiniteStackYield, RevokeFiniteStackYield]
                     && port.Reads == readsBeforeCleanup + 1 && failures == 0 && !session.NeedsRecovery && !session.UncertainCommand,
@@ -187,7 +194,7 @@ internal static class FiniteServerObservationRegression
                 "Negative acknowledgement after " + retirement + " cannot revive a reset gameplay replica");
             check(retirement != "close" || session.Closed,
                 "Closed ownership stays closed after its unpumped negative cleanup");
-        } finally { session.Close(); }
+        } finally { port.ReleaseFirst.TrySetResult(); session.Close(); }
     }
 
     // Kept outside the async entry state machine so the first timing control
@@ -270,6 +277,8 @@ internal static class FiniteServerObservationRegression
         private readonly object gate = new(); private readonly List<Timer> timers = []; private long ticks;
         internal long ElapsedMilliseconds { get { lock (gate) return ticks / TimeSpan.TicksPerMillisecond; } }
         internal int Pending { get { lock (gate) return timers.Count(timer => timer.Due != long.MaxValue); } }
+        internal bool ScheduledAt(int milliseconds)
+        { lock (gate) return timers.Any(timer => timer.Due == TimeSpan.FromMilliseconds(milliseconds).Ticks); }
         public override long TimestampFrequency => TimeSpan.TicksPerSecond;
         public override long GetTimestamp() { lock (gate) return ticks; }
         public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)

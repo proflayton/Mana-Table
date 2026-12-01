@@ -64,6 +64,7 @@ internal static class Program
         testRun |= args.Contains("--evaluate-ai-release");
         testRun |= args.Contains("--qualify-mixed-game");
         testRun |= args.Contains("--smoke-mana-payment");
+        testRun |= args.Contains("--capture-mana-maximum");
         testRun |= args.Contains("--smoke-draw-triggers");
         testRun |= args.Contains("--smoke-cluttered-changes") || args.Contains("--smoke-headless-clutter");
         testRun |= args.Contains("--smoke-priority-flow") || args.Contains("--smoke-headless-priority-flow");
@@ -104,6 +105,7 @@ internal static class Program
             if (args.Contains("--smoke-state-clarity")) { StateClaritySmoke.Run(profile, size); return 0; }
             if (args.Contains("--smoke-hand-placement")) { HandPlacementSmoke.Run(profile, size, Arg("--art-cache")); return 0; }
             if (args.Contains("--smoke-allocation")) { AllocationSmoke.Run(profile, size); return 0; }
+            if (args.Contains("--capture-mana-maximum")) { ManaMaximumPresentationChecks.Capture(profile, size); return 0; }
             if (args.Contains("--smoke-mana-payment")) {
                 if (args.Contains("--headless")) ManaPaymentSmoke.RunHeadless(profile, (passed, description) => {
                     if (!passed) throw new InvalidOperationException(description);
@@ -198,6 +200,11 @@ internal static class Program
             if (backend != "forge") throw new NotSupportedException($"Engine '{backend}' is not installed. Available: forge.");
             var paths = new ForgePaths(Path.Combine(bundle, "runtime", "bin", "java.exe"), Arg("--engine-jar") ?? Path.Combine(bundle, "forge-engine.jar"), Path.Combine(bundle, "forge-res"), profile);
             if (args.Contains("--profile-game-time")) { GameTimeProfile.RunAsync(paths, args.Contains("--game-time-unpaced")).GetAwaiter().GetResult(); return 0; }
+            if (args.Contains("--audit-gitrog-deck")) {
+                AiReleaseGoldens.RunGitrogStandaloneAsync(paths, Arg("--production-engine-jar")
+                    ?? throw new ArgumentException("Gitrog audit requires its actual production engine dependency."),
+                    Arg("--deck-file")).GetAwaiter().GetResult(); return 0;
+            }
             if (args.Contains("--ai-library-acquisition-journey")) {
                 AiLibraryAcquisitionJourney.RunStandaloneAsync(paths, Arg("--fixture-mode") ?? "bundle",
                     Arg("--production-engine-jar"), Arg("--source-revision"), Arg("--source-manifest")).GetAwaiter().GetResult(); return 0;

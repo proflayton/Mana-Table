@@ -6,6 +6,15 @@ namespace Mana.Planning;
 // Scope validation of read-only resource facts grants no execution permission.
 public static class ManaFundingFacts
 {
+    public static void ValidateNumeric(GameSnapshot state, NumericDecision numeric)
+    {
+        if (state.Decision?.Payload is not NumberPayload || !Enum.IsDefined(numeric.Purpose)
+            || string.IsNullOrWhiteSpace(numeric.SourceCardId) || !Enum.IsDefined(numeric.ManaCostKnowledge)
+            || state.Decision.Context.Source is not { } source
+            || source.CardId != numeric.SourceCardId && (source.Card == null || CardViews.Identity(source.Card) != numeric.SourceCardId)
+            || source.Card is { } card && (card.FaceDown || !string.IsNullOrEmpty(card.Key) || card.Selectable || card.Highlighted)) throw Invalid();
+        ValidateCosts(numeric.Costs); Validate(state, numeric.Funding);
+    }
     public static bool MatchesOutput(ManaProduction production, ManaOutputChoice choice)
         => production is { Knowledge: SemanticKnowledge.Known, Alternatives.IsDefault: false }
             && choice?.IsValid() == true && production.Alternatives.Any(alternative => alternative?.Colors is { Count: <= 6 } colors

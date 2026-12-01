@@ -1967,6 +1967,9 @@ must also preserve the better output when both modes tap the same permanent.
    Cards face their seat in the shared multiplayer space; viewer-upright art
    everywhere erases a useful ownership cue. Keep current stats and full readers
    upright. Seat facing and a card's tapped state are separate facts.
+   Keep command, library, graveyard and exile cards and their labels off the
+   battlefield cloth for every seat. They belong together on the surrounding
+   wood, beside their owner's mat; the local seat must not be the sole exception.
    A tapped resource must change its visible silhouette. Do not exchange its
    width and height while rotating it: that cancels the physical turn. Reserve
    the turning footprint, and give compact state cues space before names.
@@ -4488,3 +4491,105 @@ between views without replacing the object. Inspect frame, printed identity,
 state overlays, exposed attachment access and the current action/result together.
 Automation and agent captures supply geometry and interaction evidence; they do
 not approve the player's ability to recognize or understand these cards.
+
+## Available mana and maximum X (source candidate)
+
+The player asked to understand the maximum mana they could spend, especially
+when choosing X. Wizards' [Arena rules-engine developer account](https://magic.wizards.com/en/news/mtg-arena/on-whiteboards-naps-and-living-breakthrough)
+describes the GRE supplying legal bounds before a player chooses X. It does not
+establish an affordable maximum or a particular visual arrangement. Wizards'
+[Brothers' War Arena update](https://magic.wizards.com/en/news/mtg-arena/mtg-arena-state-game-the-brothers-war)
+also describes pausing the auto-tapper on colored-investment cards so the player
+can review planned mana before committing. Those are observed decision timing
+references. Our spatial adaptation is an inference: place read-only available
+mana and estimated max X immediately above the existing X field, and the total
+beside an existing cost/payment bill. No extra panel or activation control is
+introduced.
+
+The intent is to budget a cast or activation before committing. The source is
+the currently disclosed card and its frozen funding context; the target is its
+current numeric announcement or payment. Reading the summary sends no command.
+The player keeps the existing click/type or +/- gesture, then confirms X. Forge
+continues through its normal costs and payment; the later accepted observation
+shows actual spending. Fixed colors, floating mana and repeated X symbols inform
+the estimate. It can omit conditional sources or cost adjustments, so `+` marks
+an incomplete total and nominal X is explicitly estimated. The value typed by
+the player remains intact when a resource refresh lowers the estimate.
+
+**Human review pending.** Review the exact PR candidate's Hydroid Krasis X prompt
+at 1000x740 and 1540x980 with 130% text and reduced motion, then compare regular
+cost-preview and payment totals. Check the distinction between total mana and
+max X, the meaning of `+`, fixed colors and repeated X, and returning to the
+battlefield without committing. Agent-inspected native captures and automated
+input/refresh checks establish fit and behavior; they do not establish that
+players understand the estimate or certify all possible mana combinations.
+
+## Skipping a held spell in Auto (source candidate)
+
+The player reported repeated stops while holding March of Swirling Mist in
+0.2.516, with Auto enabled and no phase stops. The existing preference list
+accepted activated abilities but classified spells as unskippable other actions.
+The [MTGO gameplay guide](https://www.mtgo.com/getting-started/getting-started-tips-tricks)
+distinguishes ordinary response-aware passing, yielding through a turn, and an
+explicit source/effect preference with a way to remove it. Its documented
+right-click stack-ability menu is not evidence of a held-card skip feature.
+Our extension of that bounded, reversible intent to an individual held card is
+an adaptation, using the existing portrait-adjacent collapsed Auto list and
+full-card reader rather than adding persistent rows over the battlefield.
+
+The intent is to stop repeated availability prompts for one held card while
+retaining manual casting. The source is the current engine-owned stop for that
+physical card and zone. Open Auto / Stops, read March, then choose Skip this card.
+The preference change preserves priority and spends nothing; the acknowledged
+row shows skipping until the next own turn. Stop for this play reverses it.
+Casting alternatives share this copy's preference, while another copy, other
+unskipped plays, Hold, Full control, phase stops and required choices retain their
+existing behavior. Ordinary casting still enters the engine's X and cost choices.
+
+**Human review pending.** Review the exact PR candidate's March list entry,
+reader, Skip, acknowledgement, manual cast, restore and expiry. Real API games
+and native pointer checks verify scope and command behavior; they do not approve
+discoverability or establish that every Auto interruption is unwanted.
+
+## Moving auxiliary zones off every play mat (source candidate)
+
+The player's 0.2.516 Lathiel screenshot shows a Command 0 label competing with
+cards in play, plus library, graveyard and exile occupying the same cloth.
+**Human review: issues.** The previous station implementation moved only the
+local row onto wood and explicitly tested opponent stations inside their mats.
+The requested boundary applies to every seat.
+
+The earlier [Shuffle Up & Play 94](https://www.youtube.com/watch?v=qZZgj9je0BA)
+storyboard review in this guide records controller-facing mats and deck/piles
+on a flank. That supplies the physical grouping reference. Moving our auxiliary
+zones onto surrounding wood is the adaptation requested here; those sampled
+views do not establish a six-seat pixel layout or validate our controls.
+
+The intent is to read a battlefield without its other zones competing for the
+same material, then inspect a distinct zone. The source is the exact player's
+command card or library/graveyard/exile pile, and the target is its existing
+inspection route. Clicking its face or upright caption opens the same reader
+or collection; an offered cast action remains a separate engine-authorized
+gesture. Reading sends no game command. Camera movement carries that player's
+mat and zones together; counts, hidden faces and both partners retain their
+actual ownership. There are no new navigation controls.
+
+The replacement keeps auxiliary faces, captions and counts on wood in every
+two- through six-player arrangement. Side stations use columns with captions
+above the piles; far rows put their captions beside the field-facing edge.
+Battlefield lanes retain room for the local portrait and phase controls.
+The larger table frames its actual painted perimeter, with near identities
+beside the local hand and tighter overlapping far held backs at unchanged size.
+Full held-card counts, mana quantities and complete owner readouts remain
+separate in the measured geometry. Dense-field readability still needs review.
+Seat focus frames the complete setup when it can enlarge it clear of the fixed
+HUD; a longer zone row falls back to enlarging the battlefield in the same
+workspace. Overview and panning retain access to the adjacent zones. The combat
+group workspace also reserves current zone captions and faces before placement.
+
+**Replacement human review pending.** Review the exact PR candidate at 1000x740
+and 1540x980, with a real held hand, both partners, nonempty public piles and a
+commander already on the battlefield. Check every seat, enlarged text, player
+focus, Home, pile captions, full readers, masked exile and the actual offered
+cast route. Automated physical ownership and pointer checks, plus agent-inspected
+native captures, establish placement and reachability rather than human acceptance.
