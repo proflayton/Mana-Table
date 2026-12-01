@@ -2595,6 +2595,7 @@ public final class MatchSession implements ManaTableSession, MatchEndpoint {
             promptFacts.put("ok", "Search library"); promptFacts.put("cancel", "Don\u2019t search");
         }
         var base = DecisionSemantics.describeConfirmation(ability, paying, human.getPlayer(), this::semanticCardId);
+        base.put("optionalTrigger", confirmation.isOptionalTrigger() && paying == null);
         // A changed ambient cost does not discard the actual Yes/No question.
         automatedFacts.putAll(game.costPaymentStack.peek() == paying ? base
                 : map("intent", "Unknown", "amount", null, "selectionIsCost", false, "counterType", ""));

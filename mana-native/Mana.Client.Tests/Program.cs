@@ -15,6 +15,12 @@ if (args.Contains("--native-rules-checks")) {
     Console.WriteLine($"Passed {checks} native rules checks."); return 0;
 }
 if (args.Length == 0) await NativeRulesRegression.RunAsync(Check);
+if (args.Contains("--ai-decision-quality-checks")) {
+    await AiPolicyRegression.RunAsync(Check);
+    await AiLibraryAcquisitionRegression.RunAsync(Check);
+    await AiDecisionQualityRegression.RunAsync(Check);
+    Console.WriteLine($"Passed {checks} AI decision quality checks."); return 0;
+}
 if (args.Contains("--mana-maximum-checks")) {
     ManaMaximumRegression.Run(Check);
     Console.WriteLine($"Passed {checks} mana maximum checks."); return 0;

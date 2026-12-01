@@ -47,6 +47,7 @@ public sealed class AiDecisionFrame
         if (Semantics.EpisodeId == null || Semantics.EpisodeId.Length > 256 || !Enum.IsDefined(Semantics.Intent)
             || Semantics.Options.IsDefault || Semantics.LegalTextValues.IsDefault || Semantics.UnpaidMana.IsDefault
             || Semantics.SelectedPlayers.IsDefault || Semantics.CounterType == null
+            || Semantics.OptionalTrigger && (decision.Payload is not ConfirmationPayload || Semantics.SelectionIsCost)
             || Semantics.Options.Any(option => option == null || option.Index < 0 || !Enum.IsDefined(option.Effect))
             || Semantics.Options.Select(option => option.Index).Distinct().Count() != Semantics.Options.Length
             || Semantics.LegalTextValues.Any(value => value == null) || Semantics.UnpaidMana.Any(string.IsNullOrWhiteSpace))

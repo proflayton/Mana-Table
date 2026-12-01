@@ -899,7 +899,7 @@ public class PlayerControllerHuman extends PlayerController implements IGameCont
             return result;
         }
         final boolean result = InputConfirm.confirm(this, null, wrapper, buildQuestion.toString(), true,
-                InputConfirm.defaultOptions, LibrarySearchOffer.optionalTrigger(sa));
+                InputConfirm.defaultOptions, LibrarySearchOffer.optionalTrigger(sa), true);
         recordConfirm(wrapper.getCardView(), result);
         return result;
     }
