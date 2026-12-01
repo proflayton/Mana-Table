@@ -34,7 +34,7 @@ public sealed partial class ForgeEngine : IOwnedDecisionObservations
                 throw new IOException("The decision observation connection or match changed.");
             owner.Commands.EnsureCurrentRead(read, raw.ValueKind == JsonValueKind.Null);
             OwnedDecisionObservation? result;
-            try { result = DecodeOwnedDecisionObservation(raw, owner.CertifiedUndoAvailable); }
+            try { result = DecodeOwnedDecisionObservation(raw, owner.CertifiedUndoAvailable, issue => ReportStackIssue(owner, issue)); }
             catch {
                 // A malformed current observation withdraws its authority. An
                 // old read can never clear a newly bound audience's scope.
@@ -50,11 +50,12 @@ public sealed partial class ForgeEngine : IOwnedDecisionObservations
     // The same immutable row crosses the human and automated observation ports.
     // Port owners select audiences and enforce authority; this decoder grants
     // no ability to choose a seat and creates no gameplay command.
-    internal static OwnedDecisionObservation? DecodeOwnedDecisionObservation(JsonElement raw, bool certifiedUndo = false)
+    internal static OwnedDecisionObservation? DecodeOwnedDecisionObservation(JsonElement raw, bool certifiedUndo = false,
+        Action<StackOperationIssue>? reportStackIssue = null)
     {
         if (raw.ValueKind == JsonValueKind.Null) return null;
         try {
-            var state = ForgeSnapshotDecoder.Decode(raw.GetProperty("state"), certifiedUndo: certifiedUndo)
+            var state = ForgeSnapshotDecoder.Decode(raw.GetProperty("state"), certifiedUndo: certifiedUndo, reportStackIssue: reportStackIssue)
                 ?? throw new IOException("Missing owned decision state.");
             var domain = raw.GetProperty("domain").Deserialize<DecisionActionDomain>(AutomationJson)
                 ?? throw new IOException("Missing owned action domain.");

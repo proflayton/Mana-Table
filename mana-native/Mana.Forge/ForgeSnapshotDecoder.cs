@@ -6,6 +6,8 @@ using Mana.Planning;
 
 namespace Mana.Forge;
 
+internal sealed record StackOperationIssue(string GameId, string StackId, long Revision, string Reason);
+
 // The process envelope stays private. Only explicitly mapped, immutable game
 // state crosses the provider boundary; a wire `decision` cannot supply authority.
 internal static class ForgeSnapshotDecoder
@@ -14,7 +16,8 @@ internal static class ForgeSnapshotDecoder
     private static readonly JsonSerializerOptions OperationJson = new() { PropertyNameCaseInsensitive = true,
         Converters = { new JsonStringEnumConverter(allowIntegerValues: false) } };
 
-    internal static GameSnapshot? Decode(JsonElement raw, bool spectator = false, bool certifiedUndo = false)
+    internal static GameSnapshot? Decode(JsonElement raw, bool spectator = false, bool certifiedUndo = false,
+        Action<StackOperationIssue>? reportStackIssue = null)
     {
         if (raw.ValueKind == JsonValueKind.Null) return null;
         try {
@@ -53,9 +56,15 @@ internal static class ForgeSnapshotDecoder
                     .Any(card => card.Key.Length > 0 || card.Selectable || card.Highlighted
                         || card.PlayAffordability != ActionAffordability.Unknown))) throw Invalid();
             ValidateAccess(wire, decision);
+            var issues = new List<StackOperationIssue>();
+            var stack = wire.Stack.Select(item => {
+                var native = item.Native(out string? issue);
+                if (issue != null) issues.Add(new(wire.Id, native.Id, wire.Revision, issue));
+                return native;
+            }).ToImmutableArray();
             var snapshot = new GameSnapshot(wire.Id, wire.Status, wire.Error, wire.Result, wire.ViewerId, wire.Turn,
                 wire.Phase ?? "Starting game", wire.PhaseKey ?? "PREGAME", wire.ActivePlayerId, wire.Players,
-                wire.Stack.Select(item => item.Native()).ToImmutableArray(), wire.Combat?.Native(), decision) {
+                stack, wire.Combat?.Native(), decision) {
                 Revision = wire.Revision, BoardRevision = wire.BoardRevision, PublicInspection = wire.PublicInspection, PublicChoice = wire.PublicChoice,
                 CommanderCombat = wire.CommanderCombat,
                 StackInterruptionVersion = wire.StackInterruptionVersion,
@@ -95,13 +104,26 @@ internal static class ForgeSnapshotDecoder
             if (snapshot.Decision?.Payload is OptionsPayload { HandReduction: not null }
                 && !HandReductionFacts.IsCurrent(snapshot)) throw Invalid();
             var operations = new ActionOperationValidation(snapshot);
-            foreach (var item in snapshot.Stack) operations.ValidateCommitted(item);
+            ImmutableArray<StackItem>.Builder? admittedStack = null;
+            for (int index = 0; index < snapshot.Stack.Length; index++) {
+                var item = snapshot.Stack[index];
+                try { operations.ValidateCommitted(item); }
+                catch (ActionOperationValidationException error) {
+                    // This optional description grants no action authority. An
+                    // invalid description becomes unavailable to every consumer;
+                    // the rules-owned stack, choices and revisions stay intact.
+                    (admittedStack ??= snapshot.Stack.ToBuilder())[index] = item with { OperationGraph = ActionOperationGraph.Unknown };
+                    issues.Add(new(snapshot.Id, item.Id, snapshot.Revision, error.Violation.ToString()));
+                }
+            }
+            if (admittedStack != null) snapshot = snapshot with { Stack = admittedStack.ToImmutable() };
             if (snapshot.Decision?.Payload is NumberPayload { ManaInvestment: { } numeric }) ManaFundingFacts.ValidateNumeric(snapshot, numeric);
             if (snapshot.Decision?.Payload is PaymentPayload payment) {
                 if (payment.FundingContext is { } funding) ManaFundingFacts.Validate(snapshot, funding, payment.PayerId);
                 var payer = snapshot.Players.FirstOrDefault(player => player.Id == (payment.PayerId ?? snapshot.ViewerId));
                 if (payment.UsablePoolManaColors is { } colors && colors.Any(color => payer?.Mana.GetValueOrDefault(color) is not > 0)) throw Invalid();
             }
+            foreach (var issue in issues) reportStackIssue?.Invoke(issue);
             return snapshot;
         } catch (Exception error) when (error is JsonException or InvalidOperationException or ArgumentException or FormatException or OverflowException) {
             throw new IOException("The rules provider published an invalid match snapshot.", error);
@@ -228,12 +250,24 @@ internal static class ForgeSnapshotDecoder
             ("ability" or "", true) => StackActionKind.Ability,
             _ => throw Invalid()
         };
-        public StackItem Native() => new(Name, Text, ActionKind(), Card) {
-            Id = Identifier(Id), ControllerId = ControllerId, Repetition = Repetition,
-            Targets = Targets.IsDefault ? throw Invalid() : Targets, Effect = Effect, ExecutionId = ExecutionId ?? "",
-            OperationGraph = OperationGraph.ValueKind == JsonValueKind.Undefined ? ActionOperationGraph.Unknown
-                : ForgeAttachmentProjection.Normalize(OperationGraph.Deserialize<ActionOperationGraph>(OperationJson) ?? throw Invalid())
-        };
+        public StackItem Native(out string? issue)
+        {
+            issue = null;
+            var graph = ActionOperationGraph.Unknown;
+            if (OperationGraph.ValueKind != JsonValueKind.Undefined) {
+                try {
+                    graph = ForgeAttachmentProjection.Normalize(OperationGraph.Deserialize<ActionOperationGraph>(OperationJson)
+                        ?? throw new JsonException("Missing optional operation graph."));
+                } catch (Exception error) when (error is JsonException or ArgumentException or InvalidOperationException or FormatException or OverflowException) {
+                    issue = "InvalidEncoding";
+                }
+            }
+            return new(Name, Text, ActionKind(), Card) {
+                Id = Identifier(Id), ControllerId = ControllerId, Repetition = Repetition,
+                Targets = Targets.IsDefault ? throw Invalid() : Targets, Effect = Effect, ExecutionId = ExecutionId ?? "",
+                OperationGraph = graph
+            };
+        }
     }
 
     private sealed record WireDefender(string Kind, JsonElement Id, int PlayerId, string Name)

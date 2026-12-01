@@ -60,6 +60,7 @@ public sealed partial class ForgeEngine(ForgePaths paths, TimeProvider? requestC
         public bool AutomatedPriorityResponsesAvailable { get; set; }
         public bool MatchProgressRecoveryAvailable { get; set; }
         public ForgeCommandScope Commands { get; } = new();
+        public HashSet<(string Game, string Stack, string Reason)> ReportedStackIssues { get; } = [];
         public volatile Exception? Failure;
         public volatile bool FramingFailed;
     }
@@ -455,7 +456,8 @@ public sealed partial class ForgeEngine(ForgePaths paths, TimeProvider? requestC
                 throw new IOException("The observation connection or match changed.");
             owner.Commands.EnsureCurrentRead(read, raw.ValueKind == JsonValueKind.Null);
             GameSnapshot? state;
-            try { state = ForgeSnapshotDecoder.Decode(raw, certifiedUndo: owner.CertifiedUndoAvailable); }
+            try { state = ForgeSnapshotDecoder.Decode(raw, certifiedUndo: owner.CertifiedUndoAvailable,
+                reportStackIssue: issue => ReportStackIssue(owner, issue)); }
             catch {
                 // A malformed retired read cannot erase a newer publication's
                 // command authority, even when its audience stayed the same.
@@ -467,6 +469,16 @@ public sealed partial class ForgeEngine(ForgePaths paths, TimeProvider? requestC
             owner.Commands.AdmitRead(read, state);
             return state;
         }
+    }
+    private static void ReportStackIssue(EngineProcess owner, StackOperationIssue issue)
+    {
+        lock (owner.ReportedStackIssues) {
+            var key = (issue.GameId, issue.StackId, issue.Reason);
+            if (owner.ReportedStackIssues.Contains(key)) return;
+            if (owner.ReportedStackIssues.Count >= 64) owner.ReportedStackIssues.Clear();
+            owner.ReportedStackIssues.Add(key);
+        }
+        owner.Diagnostics?.Report($"[Optional stack analysis rejected: game={issue.GameId}, stack={issue.StackId}, revision={issue.Revision}, reason={issue.Reason}]\n");
     }
     public async Task ExecuteAsync(GameCommand command)
     {

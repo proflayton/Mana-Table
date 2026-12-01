@@ -58,7 +58,6 @@ internal static class AttachmentCapabilityWireChecks
             return wire;
         }
         GameSnapshot Decode(JsonNode wire) => ForgeSnapshotDecoder.Decode(JsonSerializer.SerializeToElement(wire))!;
-        bool Reject(JsonNode wire) { try { Decode(wire); return false; } catch (IOException) { return true; } }
 
         var old = Decode(original);
         check(old.Stack.Single().OperationGraph is { Knowledge: SemanticKnowledge.Unknown }
@@ -87,8 +86,8 @@ internal static class AttachmentCapabilityWireChecks
             wire => Operation(wire)["effect"] = "Damage",
             wire => Operation(wire)["sources"]!["entities"]![0]!["cardId"] = "hidden-library-card",
             wire => wire["stack"]![0]!["card"]!["faceDown"] = true
-        }) { var invalid = Known(); change(invalid); check(Reject(invalid),
-                "Attachment IPC rejects malformed, contradictory, unsupported or concealed mechanical claims"); }
+        }) { var invalid = Known(); change(invalid); check(Decode(invalid).Stack[0].OperationGraph == ActionOperationGraph.Unknown,
+                "Invalid optional attachment claims cannot reach analysis consumers or interrupt the authoritative match"); }
 
         var unknown = Known(); Operation(unknown)["attachment"] = JsonNode.Parse("""
             {"knowledge":"Unknown","powerDelta":null,"toughnessDelta":null,"grantedKeywords":[]}

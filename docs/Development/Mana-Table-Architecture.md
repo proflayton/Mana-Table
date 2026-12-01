@@ -1,5 +1,27 @@
 # Mana Table architecture
 
+## Optional stack analysis: source candidate after 0.2.540
+
+The 30 November host report supplied an `ActionOperationValidation.ValidateCommitted`
+failure during an otherwise running game. A contradictory optional graph reproduced
+the same exception path against the released decoder: rejecting analysis rejected
+the entire observation and forced synchronization recovery. The supplied trace
+does not identify the original card or exact violated graph condition.
+
+Pending operation graphs describe effects for readers and AI assessment; they
+grant no input permission. The provider now decodes and validates these separately,
+replacing a rejected graph with explicit `Unknown` before publishing to either
+audience. Valid stack membership, choices, targets, revisions and other entries
+remain authoritative and unchanged. Core match validation and prospective/current
+decision validation still fail closed. Metadata rejection uses the existing bounded
+diagnostic sink and cannot wait on file IO or create an unbounded logging queue.
+
+`StackAnalysisProtocolProbe` injects the reported exception class through real
+process pipes. It keeps a file sink deliberately blocked, admits the waiting state
+and next owned response, dispatches the exact current pass, then observes the same
+game advancing. This proves isolation of this failure class, not reproduction of
+the friend's unknown original card sequence or complete engine rules coverage.
+
 ## Fixed-output filter payment: source candidate
 
 Human Auto pay uses Forge's payment utility. A bounded forward witness now admits

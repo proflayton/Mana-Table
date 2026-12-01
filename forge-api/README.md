@@ -219,6 +219,15 @@ only when exactly one current stack occurrence has that identity. The shared
 native `ActionOperationValidation` checks both prospective and committed graphs,
 visibility, exact stack references and finite links before policy evaluation;
 the provider decoder also applies it before publishing pending graphs.
+Source candidate after 0.2.540: pending `operationGraph` is optional analysis,
+separate from authoritative stack membership and current decision permission.
+An invalid encoding or failed graph validation removes that entry's entire graph
+as `Unknown` before human or AI consumers receive it. Other valid graphs remain.
+The bounded engine diagnostic sink records a structural rejection reason once
+per recent game/stack/reason, without recording card faces or graph contents.
+Invalid match identities, stack kinds, required targets, current action scopes
+and visibility facts still reject the publication. Prospective action and current
+decision semantics retain their existing strict validation.
 Card entities require an exact occurrence in the viewer's published zones or an
 explicit stack/transient source. An internal rule object can supply a readable
 decision portrait without being a published card: commander replacement effects,

@@ -118,7 +118,7 @@ public sealed partial class ForgeEngine : IAutomatedSimulation
         Dictionary<(string Game, int Seat), (ForgeCommandScope Scope, DecisionActionDomain Domain)> nextScopes;
         try {
             cancellation.ThrowIfCancellationRequested();
-            result = DecodeAutomatedObservations(raw, owner.CertifiedUndoAvailable);
+            result = DecodeAutomatedObservations(raw, owner.CertifiedUndoAvailable, issue => ReportStackIssue(owner, issue));
             nextScopes = [];
             foreach (var item in result) {
                 var scope = new ForgeCommandScope(); scope.Observe(item.State);
@@ -170,13 +170,14 @@ public sealed partial class ForgeEngine : IAutomatedSimulation
         } catch (Exception) { /* Preserve the original failure even if diagnostic storage is unavailable. */ }
     }
 
-    internal static ImmutableArray<AutomatedSeatObservation> DecodeAutomatedObservations(JsonElement raw, bool certifiedUndo = false)
+    internal static ImmutableArray<AutomatedSeatObservation> DecodeAutomatedObservations(JsonElement raw, bool certifiedUndo = false,
+        Action<StackOperationIssue>? reportStackIssue = null)
     {
         try {
             var result = ImmutableArray.CreateBuilder<AutomatedSeatObservation>();
             foreach (var item in raw.EnumerateArray()) {
                 int seat = item.GetProperty("seatId").GetInt32();
-                var observation = DecodeOwnedDecisionObservation(item, certifiedUndo)
+                var observation = DecodeOwnedDecisionObservation(item, certifiedUndo, reportStackIssue)
                     ?? throw new IOException("Missing automated seat state.");
                 if (seat < 0 || seat != observation.State.ViewerId)
                     throw new IOException("Invalid automated seat observation.");
