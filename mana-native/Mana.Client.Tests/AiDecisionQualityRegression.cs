@@ -10,6 +10,7 @@ internal static class AiDecisionQualityRegression
 
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        await UnassessedConfirmations(check);
         await AiDevelopmentTimingRegression.RunAsync(check);
         await TerminalChoices(check);
         var confirmation = State(new ConfirmationPayload(Yes, No), life: 2);
@@ -77,6 +78,49 @@ internal static class AiDecisionQualityRegression
             new Choice(19, "Second color", null) { Mana = "U" }], new(1, 1))));
         check(await Evaluate(mana, new() { UnpaidMana = ["{U}"] }) is ChooseOptions paid && paid.Choices.SequenceEqual([19]),
             "A current mana-color choice still follows the unpaid blue requirement rather than a generic unknown-mode fallback");
+    }
+
+    private static async Task UnassessedConfirmations(Action<bool, string> check)
+    {
+        var optional = State(new ConfirmationPayload(Yes, No));
+        optional = optional with { Players = optional.Players.Select(player => player.Id == 1
+            ? player with { Zones = [new("Battlefield", 1, [Face("other-creature", 2)], null)] }
+            : player.Id == 0 ? player with { Zones = player.Zones.Select(zone => zone.Name != "Battlefield" ? zone
+                : zone with { Count = 1, Cards = [Face("own-creature", 2)] }).ToImmutableArray() } : player).ToImmutableArray() };
+        var graft = Known(0, ActionEffectKind.Unknown, 1) with {
+            Knowledge = SemanticKnowledge.Unknown, CounterType = "P1P1",
+            Recipients = new(SemanticKnowledge.Known, EffectRecipientBinding.Explicit, null,
+                [new("other-creature", SemanticEntityKind.Card, "other-creature", ControllerId: 1, OwnerId: 1)])
+        };
+        foreach (var graph in new[] { Graph(graft) with { Knowledge = SemanticKnowledge.Unknown },
+            ActionOperationGraph.Unknown, new ActionOperationGraph(SemanticKnowledge.Unsupported, 0, []) }) {
+            var semantics = new DecisionSemantics { OperationGraph = graph, OptionalTrigger = true };
+            check(await Evaluate(optional, semantics) is DeclineConfirmation,
+                "An unassessed optional trigger declines instead of blindly accepting an unfamiliar counter transfer or missing effect description");
+        }
+        var unknown = new DecisionSemantics { OperationGraph = ActionOperationGraph.Unknown };
+        check(await Evaluate(optional, unknown) is AcceptConfirmation,
+            "An unrelated unknown confirmation keeps its existing policy instead of being mistaken for an optional trigger");
+        unknown = unknown with { OptionalTrigger = true };
+        var required = optional with { Decision = optional.Decision! with { Payload = new ConfirmationPayload(Yes) } };
+        check(await Evaluate(required, unknown) is AcknowledgeDecision,
+            "An unknown required acknowledgment still finishes the current decision");
+        var forced = optional with { Decision = optional.Decision! with {
+            Payload = new ConfirmationPayload(Yes, No with { Enabled = false }) } };
+        check(await Evaluate(forced, unknown) is AcceptConfirmation,
+            "An unknown effect with no enabled decline still receives the legal required answer");
+        check(await Evaluate(optional, new(DecisionIntent.Sacrifice) { SelectionIsCost = true }) is AcceptConfirmation,
+            "A recognized cost confirmation retains its payment policy rather than treating the parent effect as the affirmative branch");
+        var counters = graft with { Effect = ActionEffectKind.AddCounters, Knowledge = SemanticKnowledge.Known };
+        check(await Evaluate(optional, new() { OperationGraph = Graph(counters), OptionalTrigger = true }) is DeclineConfirmation,
+            "A modeled +1/+1 counter gift to an opponent is declined");
+        counters = counters with { Recipients = new(SemanticKnowledge.Known, EffectRecipientBinding.Explicit, null,
+            [new("own-creature", SemanticEntityKind.Card, "own-creature", ControllerId: 0, OwnerId: 0)]) };
+        check(await Evaluate(optional, new() { OperationGraph = Graph(counters), OptionalTrigger = true }) is AcceptConfirmation,
+            "A modeled favorable +1/+1 counter effect on the AI's own creature is accepted");
+        var token = Known(0, ActionEffectKind.Token, 1) with { Knowledge = SemanticKnowledge.Unknown };
+        check(await Evaluate(optional, new() { OperationGraph = Graph(token) with { Knowledge = SemanticKnowledge.Unknown }, OptionalTrigger = true }) is AcceptConfirmation,
+            "An incomplete token-body estimate retains the explicit conservative own-benefit fallback rather than requiring every optional effect to be fully valued");
     }
 
     private static async Task TerminalChoices(Action<bool, string> check)

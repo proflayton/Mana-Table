@@ -113,6 +113,8 @@ public class PendingOperationProjectionTest {
             var observation = JSON.toJsonTree(game.session(0).automatedObservation()).getAsJsonObject();
             var state = observation.getAsJsonObject("state");
             var portrait = state.getAsJsonObject("prompt").getAsJsonObject("sourceCard");
+            assertFalse(observation.getAsJsonObject("semantics").get("optionalTrigger").getAsBoolean(),
+                    "Returning a commander is a replacement choice, not an optional trigger");
             assertEquals(text(portrait, "gamePieceType"), "effect");
             assertFalse(text(portrait, "name").isEmpty(), "The real replacement source remains readable");
             assertEquals(text(portrait, "key"), "");
