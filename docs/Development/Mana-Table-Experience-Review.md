@@ -1967,6 +1967,9 @@ must also preserve the better output when both modes tap the same permanent.
    Cards face their seat in the shared multiplayer space; viewer-upright art
    everywhere erases a useful ownership cue. Keep current stats and full readers
    upright. Seat facing and a card's tapped state are separate facts.
+   Keep command, library, graveyard and exile cards and their labels off the
+   battlefield cloth for every seat. They belong together on the surrounding
+   wood, beside their owner's mat; the local seat must not be the sole exception.
    A tapped resource must change its visible silhouette. Do not exchange its
    width and height while rotating it: that cancels the physical turn. Reserve
    the turning footprint, and give compact state cues space before names.
@@ -4547,3 +4550,46 @@ existing behavior. Ordinary casting still enters the engine's X and cost choices
 reader, Skip, acknowledgement, manual cast, restore and expiry. Real API games
 and native pointer checks verify scope and command behavior; they do not approve
 discoverability or establish that every Auto interruption is unwanted.
+
+## Moving auxiliary zones off every play mat (source candidate)
+
+The player's 0.2.516 Lathiel screenshot shows a Command 0 label competing with
+cards in play, plus library, graveyard and exile occupying the same cloth.
+**Human review: issues.** The previous station implementation moved only the
+local row onto wood and explicitly tested opponent stations inside their mats.
+The requested boundary applies to every seat.
+
+The earlier [Shuffle Up & Play 94](https://www.youtube.com/watch?v=qZZgj9je0BA)
+storyboard review in this guide records controller-facing mats and deck/piles
+on a flank. That supplies the physical grouping reference. Moving our auxiliary
+zones onto surrounding wood is the adaptation requested here; those sampled
+views do not establish a six-seat pixel layout or validate our controls.
+
+The intent is to read a battlefield without its other zones competing for the
+same material, then inspect a distinct zone. The source is the exact player's
+command card or library/graveyard/exile pile, and the target is its existing
+inspection route. Clicking its face or upright caption opens the same reader
+or collection; an offered cast action remains a separate engine-authorized
+gesture. Reading sends no game command. Camera movement carries that player's
+mat and zones together; counts, hidden faces and both partners retain their
+actual ownership. There are no new navigation controls.
+
+The replacement keeps auxiliary faces, captions and counts on wood in every
+two- through six-player arrangement. Side stations use columns with captions
+above the piles; far rows put their captions beside the field-facing edge.
+Battlefield lanes retain room for the local portrait and phase controls.
+The larger table frames its actual painted perimeter, with near identities
+beside the local hand and tighter overlapping far held backs at unchanged size.
+Full held-card counts, mana quantities and complete owner readouts remain
+separate in the measured geometry. Dense-field readability still needs review.
+Seat focus frames the complete setup when it can enlarge it clear of the fixed
+HUD; a longer zone row falls back to enlarging the battlefield in the same
+workspace. Overview and panning retain access to the adjacent zones. The combat
+group workspace also reserves current zone captions and faces before placement.
+
+**Replacement human review pending.** Review the exact PR candidate at 1000x740
+and 1540x980, with a real held hand, both partners, nonempty public piles and a
+commander already on the battlefield. Check every seat, enlarged text, player
+focus, Home, pile captions, full readers, masked exile and the actual offered
+cast route. Automated physical ownership and pointer checks, plus agent-inspected
+native captures, establish placement and reachability rather than human acceptance.

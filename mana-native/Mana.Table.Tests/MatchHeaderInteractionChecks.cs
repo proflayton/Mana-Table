@@ -190,6 +190,14 @@ internal static class MatchHeaderInteractionChecks
             if (count > 2) foreach (int owner in plans.Keys) {
                 var header = frame.Hits.Single(hit => hit.Id == "focus:" + owner);
                 Tick(point: header.Bounds.Center, left: ButtonState.Pressed); Tick(point: header.Bounds.Center); Tick(.7);
+                if (!(view.BoardView.Scale > 1 && plans.Values.SelectMany(plan => plan.Pieces).All(piece =>
+                        frame.Cards.Where(card => card.Zone == "Battlefield" && card.Request.Owner == owner).All(card => !Overlap(card.Display, piece)))))
+                    File.WriteAllText(Path.Combine(path, "focus-first-failure.json"), System.Text.Json.JsonSerializer.Serialize(new {
+                        count, owner, size, scale, camera = frame.BoardView,
+                        collisions = plans.SelectMany(plan => plan.Value.Pieces.SelectMany(piece => frame.Cards
+                            .Where(card => card.Zone == "Battlefield" && card.Request.Owner == owner && Overlap(card.Display, piece))
+                            .Select(card => new { hudOwner = plan.Key, piece, card.Id, bounds = card.Display.Bounds })))
+                    }, new System.Text.Json.JsonSerializerOptions { WriteIndented = true, IncludeFields = true }));
                 check(view.BoardView.Scale > 1 && plans.Values.SelectMany(plan => plan.Pieces).All(piece =>
                         frame.Cards.Where(card => card.Zone == "Battlefield" && card.Request.Owner == owner).All(card => !Overlap(card.Display, piece))),
                     "Focus frames the same complete mat clear of the fixed readable state HUD");

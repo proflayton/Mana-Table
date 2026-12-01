@@ -3056,13 +3056,26 @@ no gameplay command. The centered-portrait revision also combines a full seven-c
 hand, both partners, six floating mana colors and two public counter types. Actual
 pile, caption, commander backing/shadow and count paint must clear the prepared
 portrait/phase/mana/hand targets; public state and zone hits retain their owner.
-The near row is checked on the table beside its mat, closer to that mat than any
-foreign mat; opponent rows stay inside their cloth. Automatic focus includes
+Every personal station is checked on the wood outside all mats, closest to its
+own mat. Actual commander/pile faces and upright captions must clear the owner's
+cloth as well as foreign cloth. The same checks cover five/six-seat rows, full
+libraries, six/seven painted held backs, multi-digit mana, owner-aligned complete
+readouts, local hand/priority controls and both supported window sizes.
+Thin exposed attachment edges use a physical pixel that round-trips through the
+actual viewport mapping, and still fail if no real pointer pixel reaches them.
+Automatic focus includes
 the complete physical setup, and the wood support check consumes the prepared
 pile plan rather than rebuilding an obsolete label. Explicit table-placement
 checks also keep a public spread,
 play-access fan and full reader separate from its physical origin. These checks
 do not establish human acceptance of the prototype or cached artwork quality.
+For authored native review, run `Mana.Table.Tests --capture-large-table
+--capture-view zones --size 1000x740 --profile <fresh-profile>` and repeat at
+1540x980. `--art-cache <copied-art-profile>` can reuse existing artwork without
+writing to a live game profile. This saves `four-seat-overview-window.png` and
+an artwork-completeness receipt; missing art remains explicitly reported. The
+default table capture still covers six seats. These images establish layout,
+not rules correctness or human acceptance.
 The old assertion that every card must avoid an always-empty action rectangle
 is replaced by the actual pending-attention/source/target journeys: temporary
 attention must retain current legal card targets and their real displayed hit

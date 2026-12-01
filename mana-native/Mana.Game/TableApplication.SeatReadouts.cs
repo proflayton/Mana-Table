@@ -40,7 +40,7 @@ internal sealed partial class TableApplication
                 SeatReadoutPlan.RelationshipLabel(match, player.Id), separateIdentity: extended).AtPortrait(seat.Geometry.Hero, alignment);
             var identitySlot = SeatNameplateArea(seat.Geometry.Hero, false, seat.Index, PlanManaHalo(player, seat.Index));
             return (Player: player.Id, IdentitySlot: identitySlot, Reserved: Build(countedOnly: true),
-                Arrangements: extended ? new[] { Build(320), Build(264), Build(), Build(320, horizontal: false) }
+                Arrangements: extended ? new[] { Build(320), Build(264), Build(), Build(168), Build(320, horizontal: false) }
                     : new[] { Build(), Build(264), Build(horizontal: false) });
         }).ToArray();
         foreach (var candidate in candidates) {
@@ -51,9 +51,6 @@ internal sealed partial class TableApplication
             var readoutViewport = match.Players.Length > 4
                 ? Rectangle.Intersect(new(0, 54, 1600, 846), new((int)owner.X - 180, (int)owner.Y + 52, 360, 150))
                 : BoardViewport;
-            if (match.Players.Length > 4 && tableScene.PlayAccess.SourcePocket is { IsEmpty: false } pocket
-                && !tableScene.Seat(candidate.Player).Geometry.Frame.IsFar && owner.X > 800)
-                readoutViewport.Width = Math.Max(0, Math.Min(readoutViewport.Right, pocket.Left) - readoutViewport.X);
             switch (seatReadoutPlacer(candidate.Arrangements, candidate.Reserved, readoutViewport, protectedAreas)) {
                 case SeatReadoutPlacement.Placed placed:
                     seatReadoutPlans[candidate.Player] = placed.Plan;

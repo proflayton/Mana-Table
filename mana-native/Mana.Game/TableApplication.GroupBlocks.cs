@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Mana.Client;
 using Mana.Contracts;
 using Microsoft.Xna.Framework;
+using Rectangle = Microsoft.Xna.Framework.Rectangle;
 
 namespace Mana.Table;
 
@@ -131,27 +132,38 @@ internal sealed partial class TableApplication
         if (!busy && !polling && intent.Advance(session, (_, _) => false)) pendingActionLabel = "Assigning reviewed blocks.";
         return true;
     }
+    private Rectangle groupBlockArea;
+    private void PrepareGroupBlockArea(IReadOnlyList<Rectangle> reserved)
+    {
+        groupBlockArea = Rectangle.Empty;
+        if (!TableStudyEnabled || !GroupBlocksOpen) return;
+        groupBlockArea = PlaceStudyHud(new(1266, DecisionY(721), 296, 173), reserved, new(12, 64, 1576, 828));
+    }
+
     private bool DrawGroupBlockDock()
     {
         if (!GroupBlocksOpen) return false;
-        int y = DecisionY(721);
-        canvas.Text("Group blocks", 1266, y, Gold, .92f, groupBlockIntent == null ? 188 : 296, 1, true);
+        var area = TableStudyEnabled ? groupBlockArea : new Rectangle(1266, DecisionY(721), 296, 173);
+        if (area.IsEmpty) return true;
+        decisionPanelBounds = area;
+        int x = area.X, y = area.Y;
+        canvas.Text("Group blocks", x, y, Gold, .92f, groupBlockIntent == null ? 188 : 296, 1, true);
         if (groupBlockIntent is { } intent) {
-            canvas.Text($"{intent.Total - intent.Remaining} / {intent.Total} blocks assigned", 1266, y + 35, Ink, .72f, 296, 2);
-            Button("group-block-stop", "Take control", 1266, y + 108, 296, new MatchIntent.StopGroupBlocks(), true, true, 45);
+            canvas.Text($"{intent.Total - intent.Remaining} / {intent.Total} blocks assigned", x, y + 35, Ink, .72f, 296, 2);
+            Button("group-block-stop", "Take control", x, y + 108, 296, new MatchIntent.StopGroupBlocks(), true, true, 45);
             return true;
         }
         var preview = GroupBlockPreview;
         string status = preview == null ? "Choose your creatures, then incoming attackers."
             : $"{preview.Proposed.Length} blocks \u00b7 {preview.UnpairedAttackers} unpaired attackers";
-        canvas.Text(status, 1266, y + 33, Ink, .67f, 296, 2);
-        canvas.Text($"{groupBlockSources.Count} blockers \u2192 {groupBlockTargets.Count} attackers", 1266, y + 71, Muted, .62f, 296, 1);
-        Button("group-block-all-own", "All blockers", 1266, y + 96, 144, new MatchIntent.SelectAllGroupBlocks(false), !busy, height: 29);
-        Button("group-block-all-incoming", "All incoming", 1418, y + 96, 144, new MatchIntent.SelectAllGroupBlocks(true), !busy, height: 29);
-        CompleteActionButton("group-block-assign", "Assign " + (preview?.Proposed.Length ?? 0) + " blocks", new(1266, y + 134, 296, 39),
+        canvas.Text(status, x, y + 33, Ink, .67f, 296, 2);
+        canvas.Text($"{groupBlockSources.Count} blockers \u2192 {groupBlockTargets.Count} attackers", x, y + 71, Muted, .62f, 296, 1);
+        Button("group-block-all-own", "All blockers", x, y + 96, 144, new MatchIntent.SelectAllGroupBlocks(false), !busy, height: 29);
+        Button("group-block-all-incoming", "All incoming", x + 152, y + 96, 144, new MatchIntent.SelectAllGroupBlocks(true), !busy, height: 29);
+        CompleteActionButton("group-block-assign", "Assign " + (preview?.Proposed.Length ?? 0) + " blocks", new(x, y + 134, 296, 39),
             new MatchIntent.ApplyGroupBlocks(preview?.Desired ?? []), !busy && preview is { Proposed.Length: > 0 });
         int cancelWidth = canvas.TextWidth("Cancel", .76f) + 24;
-        Button("group-block-cancel", "Cancel", 1562 - cancelWidth, y, cancelWidth, new MatchIntent.StopGroupBlocks(), !busy, height: 29);
+        Button("group-block-cancel", "Cancel", area.Right - cancelWidth, y, cancelWidth, new MatchIntent.StopGroupBlocks(), !busy, height: 29);
         return true;
     }
 }

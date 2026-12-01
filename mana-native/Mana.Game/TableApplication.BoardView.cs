@@ -109,8 +109,6 @@ internal sealed partial class TableApplication
         // A near-seat row needs the clear width between both side portraits.
         var mat = TableViewGeometry.PlayerSetupBounds(subject);
         var area = subject.Frame.IsLocal ? new Rectangle(160, 170, 1280, 530) : new Rectangle(195, 170, 995, 530);
-        var preferred = BoardView.Frame(mat, area);
-        var shown = preferred.Apply(mat);
         // Reachable cards and captions must clear fixed local controls. Keep
         // the normal zoom when the complete setup can move clear.
         var occupied = localSeat.TurnControls.Reservations.ToList();
@@ -122,13 +120,21 @@ internal sealed partial class TableApplication
         if (viewer is { } player) {
             if (PlanManaHalo(player, 3).Bounds is { IsEmpty: false } mana) occupied.Add(mana);
         }
-        if (DecisionWorkspaceLayout.TranslateComplete([shown], area, occupied) is { } clear)
-            return preferred with { Offset = preferred.Offset + (clear.Location - shown.Location).ToVector2() };
+        var complete = Frame(mat, area);
+        if (complete.Scale > 1 || subject.PlaymatBounds is not { } battlefield) return complete;
+        // A long off-cloth row must not turn battlefield focus into a zoom-out.
+        // Frame the field higher in the same workspace; its nearby zones keep
+        // their anchors and remain available through the overview and panning.
+        var field = Frame(battlefield, new(160, 92, 1280, 608));
+        return field.Scale > complete.Scale ? field : complete;
 
-        // Fixed HUD can border either side of the available camera space. Fit
-        // into an actual clear region; a top readout must never collapse the
-        // camera to the one-pixel strip above it.
-        return DecisionWorkspaceLayout.Fit(shown, area, occupied) is { } fitted
-            ? BoardView.Frame(mat, fitted) : BoardView.Identity;
+        BoardView Frame(Rectangle bounds, Rectangle viewport) {
+            var preferred = BoardView.Frame(bounds, viewport);
+            var shown = preferred.Apply(bounds);
+            if (DecisionWorkspaceLayout.TranslateComplete([shown], viewport, occupied) is { } clear)
+                return preferred with { Offset = preferred.Offset + (clear.Location - shown.Location).ToVector2() };
+            return DecisionWorkspaceLayout.Fit(shown, viewport, occupied) is { } fitted
+                ? BoardView.Frame(bounds, fitted) : BoardView.Identity;
+        }
     }
 }

@@ -47,7 +47,7 @@ internal sealed partial class TableApplication
     private void PrepareStudyAttentionArea()
     {
         portraitPriorityPlan = null; automaticModeArea = Rectangle.Empty;
-        combatBarArea = Rectangle.Empty; abilityPassingArea = Rectangle.Empty;
+        combatBarArea = Rectangle.Empty; abilityPassingArea = Rectangle.Empty; groupBlockArea = Rectangle.Empty;
         publicAnnouncementPlan = null;
         studyRequiredObjects = [];
         studyHudConstrained = false;
@@ -68,6 +68,8 @@ internal sealed partial class TableApplication
         }
         if (!TableStudyEnabled && !RepeatedStackWorkload) return;
         var reserved = new List<Rectangle> { HudPaint(portraitPriorityPlan?.Area ?? Rectangle.Empty), HudPaint(automaticModeArea) };
+        PrepareGroupBlockArea(reserved);
+        if (!groupBlockArea.IsEmpty) reserved.Add(HudPaint(groupBlockArea));
         PrepareAbilityPassingArea(reserved);
         if (!abilityPassingArea.IsEmpty) reserved.Add(HudPaint(abilityPassingArea));
         PrepareCombatBar(reserved);

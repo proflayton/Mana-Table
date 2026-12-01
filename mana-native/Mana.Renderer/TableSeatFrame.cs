@@ -79,17 +79,15 @@ public readonly record struct TableSeatFrame(int Index, bool IsLocal, Point Cent
         var home = TableViewGeometry.Overview(players);
         var edge = home.Apply(TableSurfaceProjection.Project(
             new Vector2(place.X, place.Y + (turns == 2 ? -144 : 144))));
-        var physical = new TableSeatFrame(index, index == 3, place, turns, Vector2.Zero, Vector2.Zero);
-        // Pile thickness is visually capped. Reserve that complete prepared
-        // envelope once, so a changing library count never moves an identity.
-        int pileTop = SeatZoneLayout.PreparePiles(physical)
-            .Min(pile => home.Apply(PileGeometry.Create(pile, int.MaxValue).Reservation).Top);
+        // The far public zones sit between the portrait and the mat. Near
+        // identities sit beyond their row, beside the local held-hand space.
         var portrait = index == 3 ? TableLayout.Hero(3) : turns == 2
-            ? new Vector2(edge.X, pileTop - 120) : edge + new Vector2(0, 66);
+            ? new Vector2(edge.X, Math.Max(100, edge.Y - 156))
+            : edge + new Vector2(place.X < 800 ? -80 : 80, 132);
         var held = index == 3 ? TableLayout.LocalHand
             // The complete far mana halo ends 40px below the portrait. Keep
             // all seven held backs in the next band, clear of any mana width.
-            : turns == 2 ? portrait + new Vector2(-180, 74)
+            : turns == 2 ? portrait + new Vector2(-176, 74)
             : portrait + new Vector2(index == 0 ? -160 : 160, 0);
         return new(index, index == 3, place, turns, portrait, held);
     }
@@ -107,5 +105,5 @@ public readonly record struct TableSeatFrame(int Index, bool IsLocal, Point Cent
     }
 
     public static Rectangle Tabletop(int players) => players <= 4
-        ? PlayerPlaymat.TabletopPlacement : new(-64, 136, 1728, 708);
+        ? PlayerPlaymat.TabletopPlacement : new(-64, 16, 1728, 960);
 }

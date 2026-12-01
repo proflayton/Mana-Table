@@ -168,10 +168,10 @@ public static class TableLayout
 
     public static Vector2 SeatHand(int seat) => seat == 3 ? LocalHand
         : Hero(seat) + (seat == 1 ? new Vector2(-146, -8) : new Vector2(0, -100));
-    public static Pose HiddenHand(int seat, int index, int count)
+    public static Pose HiddenHand(int seat, int index, int count, float stride = 17)
     {
         float offset = index - (count - 1) / 2f;
-        return new(SeatHand(seat) + new Vector2(offset * 17, Math.Abs(offset) * 3), new(34, 48), offset * .075f);
+        return new(SeatHand(seat) + new Vector2(offset * stride, Math.Abs(offset) * 3), new(34, 48), offset * .075f);
     }
 
 }
