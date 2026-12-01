@@ -1,5 +1,23 @@
 # Testing Mana Table
 
+## Invalid optional stack analysis
+
+`PendingOperationsWireChecks` checks pending graph rejection, per-entry isolation,
+current pass authority and continued strict rejection of invalid core snapshots.
+`StackAnalysisProtocolProbe` exercises actual child pipes and the production
+provider/owned-observation/command path with a contradictory stack description
+and a deliberately blocked diagnostic writer. Both run in the normal headless
+presentation suite and the focused group:
+
+```powershell
+dotnet <built-tests>/Mana.Table.Tests.dll --smoke-headless-presentation --presentation-group pending-operations --profile <fresh-profile>
+```
+
+The pre-fix controller-mismatch case reproduces the reported
+`ValidateCommitted` exception path. The injected process does not simulate Magic
+rules or establish the friend's exact original spell sequence. Existing engine
+and natural-game qualification remain separate checks.
+
 ## Paid mana filters
 
 `ScalingManaPaymentTest` compares preview and the real human Auto input for

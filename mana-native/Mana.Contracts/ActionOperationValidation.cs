@@ -1,5 +1,12 @@
 namespace Mana.Contracts;
 
+public enum ActionOperationViolation { StructureOrScope, ConcealedSource, UnpaidCost, UnchosenMode, UncommittedTargets, ControllerMismatch }
+public sealed class ActionOperationValidationException(ActionOperationViolation violation) : ArgumentException(
+    "Operation semantics must be finite, typed and scoped to currently entitled occurrences.")
+{
+    public ActionOperationViolation Violation { get; } = violation;
+}
+
 // One structural and visibility boundary for prospective and committed graphs.
 // This grants no action authority and evaluates no rules or strategic utility.
 public sealed class ActionOperationValidation
@@ -38,13 +45,14 @@ public sealed class ActionOperationValidation
     {
         Validate(item.OperationGraph);
         var graph = item.OperationGraph;
-        if ((item.Card == null || item.Card.FaceDown) && !graph.Operations.IsEmpty) throw Invalid();
+        if ((item.Card == null || item.Card.FaceDown) && !graph.Operations.IsEmpty) throw Invalid(ActionOperationViolation.ConcealedSource);
         foreach (var node in graph.Operations) {
-            if (!node.Costs.IsEmpty || node.Links.Any(link => link.Kind == OperationLinkKind.Choice)) throw Invalid();
+            if (!node.Costs.IsEmpty) throw Invalid(ActionOperationViolation.UnpaidCost);
+            if (node.Links.Any(link => link.Kind == OperationLinkKind.Choice)) throw Invalid(ActionOperationViolation.UnchosenMode);
             if (node.Targets is { Knowledge: SemanticKnowledge.Known } targets
-                && (targets.Min != targets.Candidates.Length || targets.Max != targets.Candidates.Length)) throw Invalid();
+                && (targets.Min != targets.Candidates.Length || targets.Max != targets.Candidates.Length)) throw Invalid(ActionOperationViolation.UncommittedTargets);
             if (node.Id == graph.RootId && node.ActorPlayerId is { } actor && item.ControllerId is { } controller && actor != controller)
-                throw Invalid();
+                throw Invalid(ActionOperationViolation.ControllerMismatch);
         }
     }
 
@@ -156,6 +164,6 @@ public sealed class ActionOperationValidation
     }
 
     private static IEnumerable<string> Identities(Card card) => new[] { card.VisualId, card.CombatId }.Where(id => !string.IsNullOrEmpty(id));
-    private static ArgumentException Invalid() => new("Operation semantics must be finite, typed and scoped to currently entitled occurrences.");
+    private static ActionOperationValidationException Invalid(ActionOperationViolation violation = ActionOperationViolation.StructureOrScope) => new(violation);
     private static bool Zone(string? zone) => zone is "" or "Battlefield" or "Hand" or "Library" or "Graveyard" or "Exile" or "Command" or "Stack" or "Sideboard";
 }

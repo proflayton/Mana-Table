@@ -47,6 +47,7 @@ internal static partial class HeadlessPresentationSmoke
                     AiExperimentNaturalChecks.Run(profile, Check);
                 }
                 else if (group == "engine-diagnostics") ForgeDiagnosticsProtocolProbe.RunAsync(profile, Check).GetAwaiter().GetResult();
+                else if (group == "pending-operations") { PendingOperationsWireChecks.Run(Check); StackAnalysisProtocolProbe.RunAsync(profile, Check).GetAwaiter().GetResult(); }
                 else if (group == "updates-owner") UpdateOwnershipChecks.Run(profile, Check);
                 else if (group == "history-owner") {
                     HistoryPresentationSessionChecks.Run(profile, Check);
@@ -198,6 +199,7 @@ internal static partial class HeadlessPresentationSmoke
             ServerAutoPresentationChecks.Run(profile, Check);
             ProjectionRecordingChecks.Run(profile, Check);
             PendingOperationsWireChecks.Run(Check);
+            StackAnalysisProtocolProbe.RunAsync(profile, Check).GetAwaiter().GetResult();
             AttachmentCapabilityWireChecks.Run(Check);
             AttachmentOwnedChecks.RunPinned(profile, Check);
             AiFixtureIsolationChecks.Run(profile, Check);

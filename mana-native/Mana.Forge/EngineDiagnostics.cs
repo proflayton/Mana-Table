@@ -57,6 +57,21 @@ internal sealed class EngineDiagnostics
         }
     }
 
+    // Native projection diagnostics use the same bounded, nonblocking sink as
+    // the process pipe. Never write a support log on the observation thread.
+    internal void Report(string message)
+    {
+        var value = message.AsSpan(0, Math.Min(message.Length, ChunkCharacters));
+        lock (gate) {
+            if (retired != null) return;
+            foreach (char character in value) {
+                if (tailLength < TailCharacters) tail[(tailStart + tailLength++) % TailCharacters] = character;
+                else { tail[tailStart] = character; tailStart = (tailStart + 1) % TailCharacters; }
+            }
+        }
+        writer?.Offer(value);
+    }
+
     private async Task DrainAsync()
     {
         var buffer = new char[ChunkCharacters];
