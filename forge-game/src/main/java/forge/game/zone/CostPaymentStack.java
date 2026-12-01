@@ -4,7 +4,7 @@ import java.util.Iterator;
 import java.util.Stack;
 
 import forge.game.cost.CostPart;
-import forge.game.cost.CostPayment;
+import forge.game.cost.CostPaymentContext;
 
 /*
  * simple stack wrapper class for tracking cost payments (mainly for triggers to use)
@@ -17,7 +17,7 @@ public class CostPaymentStack implements Iterable<CostPaymentStack.Entry> {
         stack = new Stack<>();
     }
 
-    public Entry push(final CostPart cost, final CostPayment payment) {
+    public Entry push(final CostPart cost, final CostPaymentContext payment) {
         return stack.push(new Entry(cost, payment));
     }
 
@@ -47,7 +47,7 @@ public class CostPaymentStack implements Iterable<CostPaymentStack.Entry> {
         return stack.toString();
     }
 
-    public record Entry(CostPart cost, CostPayment payment) {
+    public record Entry(CostPart cost, CostPaymentContext payment) {
 
     }
 }

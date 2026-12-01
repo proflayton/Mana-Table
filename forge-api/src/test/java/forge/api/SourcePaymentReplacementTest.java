@@ -227,7 +227,7 @@ public class SourcePaymentReplacementTest {
             if (text(next.prompt(), "context").equals("colorChoice")) return next;
             if (text(next.prompt(), "inputType").equals("InputConfirm")) {
                 HeadlessPlatform.query(game.table, () -> {
-                    receipts.actualCosts.add(game.table.game.costPaymentStack.peek().payment()); return null;
+                    receipts.actualCosts.add((CostPayment)game.table.game.costPaymentStack.peek().payment()); return null;
                 });
                 assertTrue(game.answer(next, Map.of("action", "ok")));
                 continue;

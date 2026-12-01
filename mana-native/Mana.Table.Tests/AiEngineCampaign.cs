@@ -255,7 +255,7 @@ internal static class AiEngineCampaign
             "Failure evidence distinguishes a raw rejected observation from the preceding policy request without granting authority or replacing the original error");
     }
 
-    private static async Task<AiCampaignResult> Match(ForgeEngine engine, string directory, int index,
+    internal static async Task<AiCampaignResult> Match(ForgeEngine engine, string directory, int index,
         ImmutableArray<string> decks, AiCampaignLimits limits, ImmutableArray<AiCampaignDeckBinding> bindings,
         MatchSetupSpecification? specification)
     {

@@ -7,6 +7,13 @@ backed by Forge's rules and Mana Table's whole-seat AI policy.
 `forge-core`. It creates no Swing or LibGDX UI; `HeadlessPlatform` supplies the
 shared controller's platform services and preferences.
 
+Nonmana costs paid during ability resolution retain the same read-only cost
+ownership as announcement payments: current part, payer, ability and remaining
+bill. Existing private `selectionIsCost`/`costPayment` facts describe that current
+cost rather than its parent effect. This corrects the existing projection;
+it adds no command or wire field. See the
+[Gitrog audit](../docs/Development/Mana-Table-Gitrog-Audit.md) for the reproduction.
+
 The [Windows MonoGame client](../mana-native/README.md) consumes `DesktopEngine`
 through private stdin/stdout JSON pipes. The host provides deck persistence,
 practice, AI games and multiplayer seats. Build with `mvn -pl forge-api -am verify`;
