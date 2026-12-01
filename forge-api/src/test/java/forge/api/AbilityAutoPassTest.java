@@ -16,6 +16,47 @@ import static org.testng.Assert.*;
 /** An ignored activation changes priority stops, never the legal actions of the game. */
 public class AbilityAutoPassTest {
     @Test(timeOut = 90000)
+    public void marchCanBeSkippedPerCopyWithoutCastingOrSpendingAndRestored() throws Exception {
+        try (var game = scenario("march-card-auto-skip", List.of("Island", "Island"), "March of Swirling Mist")) {
+            var main = main(game);
+            var marches = abilities(main).stream().filter(a -> text(a, "sourceName").equals("March of Swirling Mist")).toList();
+            assertTrue(marches.size() >= 2, "Each held physical March copy has its own explicit skip option");
+            assertEquals(marches.stream().map(a -> text(a, "sourceCardKey")).distinct().count(), (long)marches.size());
+            assertTrue(marches.stream().allMatch(a -> a.get("isSpell").getAsBoolean()));
+            int hand = zone(player(main.state(), 0), "Hand").get("count").getAsInt();
+            var changed = setIgnored(game, main, marches.get(0), true);
+            assertFalse(changed.prompt().get("canAutoPass").getAsBoolean(), "Other March copies still stop Auto");
+            for (int index = 1; index < marches.size(); index++) changed = setIgnored(game, changed, marches.get(index), true);
+            assertTrue(changed.prompt().get("canAutoPass").getAsBoolean(), "Explicitly skipping every held March removes their priority stops");
+            assertEquals(ignored(changed.state()).size(), marches.size());
+            assertTrue(ignored(game.state(1)).isEmpty(), "Another viewer never receives the hand or its private skip policies");
+            assertEquals(zone(player(changed.state(), 0), "Hand").get("count").getAsInt(), hand);
+            assertTrue(changed.state().getAsJsonArray("stack").isEmpty(), "A preference does not cast or answer priority");
+            assertTrue(game.answer(changed, Map.of("action", "passIfNoResponse")));
+            var rescanned = game.until(input -> input.seat() == 0 && priority(input));
+            assertTrue(rescanned.prompt().get("canAutoPass").getAsBoolean(), "A fresh rules scan preserves the same copies' casting preferences");
+            assertEquals(abilities(rescanned).stream().map(a -> text(a, "id")).collect(java.util.stream.Collectors.toSet()),
+                    marches.stream().map(a -> text(a, "id")).collect(java.util.stream.Collectors.toSet()));
+            changed = rescanned;
+            changed = setIgnored(game, changed, marches.get(0), false);
+            assertFalse(changed.prompt().get("canAutoPass").getAsBoolean(), "Restoring a single copy immediately restores its stop");
+        }
+    }
+
+    @Test(timeOut = 90000)
+    public void aSkippedMarchCanStillBeCastManuallyThroughItsOrdinaryXChoice() throws Exception {
+        try (var game = scenario("march-card-auto-skip-manual", List.of("Island", "Island"), "March of Swirling Mist")) {
+            var current = main(game);
+            var marches = abilities(current).stream().filter(a -> text(a, "sourceName").equals("March of Swirling Mist")).toList();
+            for (var march : marches) current = setIgnored(game, current, march, true);
+            assertTrue(current.prompt().get("canAutoPass").getAsBoolean());
+            assertTrue(game.answer(current, Map.of("action", "card", "key", text(marches.get(0), "sourceCardKey"))));
+            var choice = game.until(input -> input.seat() == 0 && text(input.prompt(), "task").equals("number"));
+            assertEquals(text(choice.prompt(), "kind"), "number", "Manual casting still reaches the rules-owned X announcement");
+        }
+    }
+
+    @Test(timeOut = 90000)
     public void mesaStopsOnlyUntilIgnoredAndReturnsAtTheStartOfItsControllersNextTurn() throws Exception {
         try (var game = scenario("ability-ignore-next-turn", List.of("Arid Mesa"), "Darksteel Colossus")) {
             var main = main(game);

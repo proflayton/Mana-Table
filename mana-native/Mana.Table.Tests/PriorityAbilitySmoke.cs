@@ -99,7 +99,7 @@ internal sealed class PriorityAbilitySmoke(TableWindow.Probe view, InteractionSc
         var availableEntry = availableAutoFrame.Hits.Single(hit => hit.Id == "ability-auto-pass-open");
         check(probe.DecisionDock?.Surface == DecisionDockSurface.None && scenario.State.IgnoredPriorityAbilities.IsEmpty
                 && availableAutoFrame.Drawing.Commands.OfType<DrawCommand.Panel>().Any(panel => panel.Bounds == availableEntry.Bounds)
-                && availableAutoFrame.Drawing.Commands.OfType<DrawCommand.CenterText>().Any(text => text.Value == "Auto · Abilities · 1 ›"
+                && availableAutoFrame.Drawing.Commands.OfType<DrawCommand.CenterText>().Any(text => text.Value == "Auto · Stops · 1 ›"
                     && text.Size == .76f && availableEntry.Bounds.Contains(text.Bounds))
                 && probe.HitAt(availableEntry.Bounds.Center)?.Id == availableEntry.Id && scenario.Replies.Count == 0,
             "A visible Auto ability button remains reachable for current unskipped options even when ordinary Auto has no decision dock");
@@ -178,7 +178,7 @@ internal sealed class PriorityAbilitySmoke(TableWindow.Probe view, InteractionSc
             var entry = collapsed.Hits.Single(hit => hit.Id == "ability-auto-pass-open");
             check(entry.Bounds.Height is >= 40 and <= 48
                 && collapsed.Drawing.Commands.OfType<DrawCommand.Panel>().Any(panel => panel.Bounds == entry.Bounds)
-                && collapsed.Drawing.Commands.OfType<DrawCommand.CenterText>().Any(text => text.Value == "Auto · Abilities · 20 ›"
+                && collapsed.Drawing.Commands.OfType<DrawCommand.CenterText>().Any(text => text.Value == "Auto · Stops · 20 ›"
                     && text.Size == .76f && entry.Bounds.Contains(text.Bounds))
                 && probe.HitAt(entry.Bounds.Center)?.Id == entry.Id
                 && !collapsed.Hits.Any(hit => hit.Id.StartsWith("ability-read:", StringComparison.Ordinal))

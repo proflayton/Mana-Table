@@ -2722,14 +2722,21 @@ establish human discoverability or real JVM latency. Review the rendered
 priority action at 1000 x 740 and 1540 x 980 with enlarged text.
 
 `PriorityContinuationChecks` runs in the existing headless presentation lane.
+Source candidate: `AbilityAutoPassTest` now uses real March of Swirling Mist
+games to check per-copy skip/restore, private visibility, fresh rules scans and
+manual casting into the ordinary X choice. `--smoke-headless-presentation
+--presentation-group priority-abilities` also exercises the held-card reader's
+Skip/Stop pointer path without submitting a cast or pass. The full inventory
+includes that group; existing activation, expiry, stale scope and incomplete-scan
+controls remain in the same CI runners.
 Source candidate: its routine-Auto journey and the existing
 `PriorityAbilitySmoke` journey cover the larger portrait-adjacent
-Take control action and visible **Auto · Abilities · N** button. The headless
+Take control action and visible **Auto · Stops · N** button. The headless
 artwork handoff also keeps that button reachable for current unskipped options
 when ordinary Auto has no decision dock, and checks its measured control surface.
 Opening the entry or reading a row must send no command or change a preference.
 Each expanded row has a separate direct **Skip until next turn** or **Stop for
-this ability** button, while its name/rules open the complete noncommitting reader.
+this play** button, while its name/rules open the complete noncommitting reader.
 Pointer checks must exercise direct Skip and Stop without entering that reader,
 distinguish its full-reader actions and Back to table, preserve a second
 ability's preference, retain manual activation, and close an expired selected

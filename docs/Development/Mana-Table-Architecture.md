@@ -2949,16 +2949,18 @@ decision. `ControlGuidance` remains available to the explicitly opened F1
 reference, with its own input scope; opening it preserves the underlying
 decision and play policy and writes no first-run/completion flag.
 
-Native priority controls offer a per-ability pass preference until the player's
-next turn. `AvailableActions` produces a complete legal activation list alongside
+Native priority controls offer a per-play pass preference until the player's
+next turn. `AvailableActions` produces complete activation and casting lists alongside
 the normal actionable card set. `PriorityAbilityPass` owns opaque handles for an
-exact card timestamp, zone and ability; its controller expires preferences at the
+exact card timestamp and zone. Activations retain their individual ability key;
+spells group the casting alternatives of one physical card, including alternatives
+whose copied ability IDs change between scans. Its controller expires preferences at the
 start of that player's next turn and revokes changed sources on the next scan.
-Ignoring an activation leaves its card usable and highlighted. The engine's
+Ignoring a play leaves its card usable and highlighted. The engine's
 `canAutoPass` permission considers every other available action and treats a
 partial scan as a reason to stop. Required decisions remain manual.
 
-`MatchSession` projects legal activations on the priority prompt and current
+`MatchSession` projects available stops on the priority prompt and current
 preferences in each seat's snapshot. Setting a preference preserves its decision
 and board revision; Undo also works between prompts by updating the seat's copied
 snapshot without reading a running board. The native dock places the setting

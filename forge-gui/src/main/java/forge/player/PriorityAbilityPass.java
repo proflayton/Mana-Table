@@ -22,18 +22,21 @@ final class PriorityAbilityPass {
     private record AbilityKey(int cardId, long timestamp, int abilityId, ZoneType zone) {
         static AbilityKey of(SpellAbility ability) {
             Card card = ability.getHostCard();
-            return new AbilityKey(card.getId(), card.getGameTimestamp(), ability.getId(), card.getZone().getZoneType());
+            // Casting alternatives may be fresh ability copies on every scan.
+            // Spell consent belongs to this exact physical card in this zone;
+            // activated abilities retain their individual ability identity.
+            return new AbilityKey(card.getId(), card.getGameTimestamp(), ability.isSpell() ? Integer.MIN_VALUE : ability.getId(), card.getZone().getZoneType());
         }
     }
 
     private record Candidate(String id, AbilityKey key, Card source, String sourceName, String text,
-                             List<Integer> eligibleHandCardIds) {
+                             List<Integer> eligibleHandCardIds, boolean spell) {
         PlayerControllerHuman.PriorityAbility view(boolean ignored) {
-            return new PlayerControllerHuman.PriorityAbility(id, key.cardId(), sourceName, text, ignored, eligibleHandCardIds);
+            return new PlayerControllerHuman.PriorityAbility(id, key.cardId(), sourceName, text, ignored, eligibleHandCardIds, spell);
         }
         PlayerControllerHuman.PriorityAbility policyView() {
             // An undoable pass policy can outlive its legal activation window.
-            return new PlayerControllerHuman.PriorityAbility(id, key.cardId(), sourceName, text, true, List.of());
+            return new PlayerControllerHuman.PriorityAbility(id, key.cardId(), sourceName, text, true, List.of(), spell);
         }
     }
 
@@ -98,12 +101,12 @@ final class PriorityAbilityPass {
         });
         scan = next;
         candidates.clear();
-        for (SpellAbility ability : next.activatedAbilities()) {
+        for (SpellAbility ability : next.priorityActions()) {
             AbilityKey key = AbilityKey.of(ability);
             String id = ids.computeIfAbsent(key, ignoredKey -> UUID.randomUUID().toString());
             Card source = ability.getHostCard();
-            candidates.put(id, new Candidate(id, key, source, source.getName(), ability.toUnsuppressedString(),
-                    HandPlacements.eligibleCards(player, ability)));
+            candidates.putIfAbsent(id, new Candidate(id, key, source, source.getName(), ability.toUnsuppressedString(),
+                    ability.isSpell() ? List.of() : HandPlacements.eligibleCards(player, ability), ability.isSpell()));
         }
         // Candidate descriptions can also traverse rules objects. Certify only
         // after the entire scan and its cached description capture stayed put.
