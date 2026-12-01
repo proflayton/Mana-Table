@@ -472,7 +472,9 @@ public sealed class CasualCommanderPolicy : IAiPolicy
                 request.Work.CreateSlice(256, 4), CardViews.Source(state, state.Decision!), Options.AttachmentEvaluation);
             if (assessment.Status == CasualAssessmentStatus.Estimated && assessment.Value <= 0) {
                 decline = true; declineReason = "decline-known-nonpositive-effect";
-            } else if (assessment.Status is CasualAssessmentStatus.BudgetExceeded or CasualAssessmentStatus.SearchLimited) {
+            } else if (assessment.Status is CasualAssessmentStatus.BudgetExceeded or CasualAssessmentStatus.SearchLimited
+                || request.Frame.Semantics.OptionalTrigger && assessment.Status != CasualAssessmentStatus.Estimated
+                && !CasualActionAssessment.IsConservativeOwnBenefit(state, request.Frame.Semantics.OperationGraph, request.Work)) {
                 decline = true; declineReason = "decline-unassessed-effect";
             }
         }

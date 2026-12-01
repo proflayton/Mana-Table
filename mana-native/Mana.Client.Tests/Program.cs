@@ -10,6 +10,12 @@ if (args.Contains("--verify-failure-reporting"))
     throw new InvalidOperationException("Controlled test-runner failure reporting check.");
 int checks = 0;
 void Check(bool value, string description) { if (!value) throw new Exception(description); checks++; Console.WriteLine(description); }
+if (args.Contains("--ai-decision-quality-checks")) {
+    await AiPolicyRegression.RunAsync(Check);
+    await AiLibraryAcquisitionRegression.RunAsync(Check);
+    await AiDecisionQualityRegression.RunAsync(Check);
+    Console.WriteLine($"Passed {checks} AI decision quality checks."); return 0;
+}
 if (args.Contains("--mana-maximum-checks")) {
     ManaMaximumRegression.Run(Check);
     Console.WriteLine($"Passed {checks} mana maximum checks."); return 0;

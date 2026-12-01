@@ -43,6 +43,9 @@ public sealed record DecisionSemantics(DecisionIntent Intent = DecisionIntent.Un
     public ImmutableArray<int> SelectedPlayers { get; init; } = [];
     public string CounterType { get; init; } = "";
     public bool SelectionIsCost { get; init; }
+    // The provider is asking whether to use this optional trigger, rather than
+    // a replacement, payment or arbitrary confirmation inside its resolution.
+    public bool OptionalTrigger { get; init; }
     // The provider's actual CostPart list has a preferred payment sequence.
     // Its indices identify this exact ordering prompt, not reusable cost rules.
     public DecisionOrderingPurpose OrderingPurpose { get; init; }

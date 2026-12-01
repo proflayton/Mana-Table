@@ -1,5 +1,38 @@
 # Testing Mana Table
 
+## Unassessed optional AI confirmations
+
+The 30 November 2026 report is recorded in the local public match history:
+turn 7 of game `0b75e7e1-f9a1-437d-9881-9729917e9e6d`, seat 3's Llanowar
+Reborn moved its counter onto seat 0's Nyxborn Unicorn (public records 124–125).
+Graft's `MoveCounter` effect is not modeled by the current operation projection;
+the C# policy previously accepted an incomplete optional-effect assessment.
+
+`AiDecisionQualityRegression` now checks that unknown, unsupported and missing
+optional-trigger descriptions decline, while modeled favorable effects, the
+bounded conservative own-benefit fallback, recognized cost confirmations and
+required answers keep their existing legal behavior. It runs in the ordinary
+client suite and can be isolated with:
+
+```powershell
+dotnet <built-tests>/Mana.Client.Tests.dll --ai-decision-quality-checks
+```
+
+`OptionalTriggerConfirmationTest` uses a real four-seat game and the actual
+graft callback to verify the typed `optionalTrigger` fact and counter outcomes
+after declining an opponent's gift or accepting one's own graft. The existing
+`PendingOperationProjectionTest` verifies that a commander's replacement choice
+is not marked as an optional trigger. These run in ordinary Java API CI.
+
+The counter-transfer policy fixture fails against the previous policy. It is an
+authored policy regression, not a complete replay of the archived match. This
+conservative fallback does not implement counter-transfer valuation: an
+unmodeled beneficial graft may also be declined. Parent context is not proof of
+the affirmative branch, and declining an unknown choice is not a guarantee of
+the best play. Required choices still receive a legal answer; cost confirmations
+and unclassified confirmations keep their separate existing policies. There are
+no new UI controls or layout changes.
+
 ## Invalid optional stack analysis
 
 `PendingOperationsWireChecks` checks pending graph rejection, per-entry isolation,

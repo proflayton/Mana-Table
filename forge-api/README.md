@@ -14,6 +14,15 @@ cost rather than its parent effect. This corrects the existing projection;
 it adds no command or wire field. See the
 [Gitrog audit](../docs/Development/Mana-Table-Gitrog-Audit.md) for the reproduction.
 
+Owned confirmation semantics include the additive `optionalTrigger` boolean.
+It is true only for the actual optional-trigger confirmation callback with no
+active cost payment. It is not inferred from card names, reminder text or an
+ability being a trigger, and it grants no action permission. The C# policy can
+decline an unassessed optional trigger without applying that fallback to a
+commander replacement, payment or other unclassified yes/no question. Omission
+defaults to false, preserving older-provider behavior. Counter-transfer valuation
+remains unmodeled, so the fallback can also decline a beneficial graft.
+
 The [Windows MonoGame client](../mana-native/README.md) consumes `DesktopEngine`
 through private stdin/stdout JSON pipes. The host provides deck persistence,
 practice, AI games and multiplayer seats. Build with `mvn -pl forge-api -am verify`;
