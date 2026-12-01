@@ -4488,3 +4488,35 @@ between views without replacing the object. Inspect frame, printed identity,
 state overlays, exposed attachment access and the current action/result together.
 Automation and agent captures supply geometry and interaction evidence; they do
 not approve the player's ability to recognize or understand these cards.
+
+## Available mana and maximum X (source candidate)
+
+The player asked to understand the maximum mana they could spend, especially
+when choosing X. Wizards' [Arena rules-engine developer account](https://magic.wizards.com/en/news/mtg-arena/on-whiteboards-naps-and-living-breakthrough)
+describes the GRE supplying legal bounds before a player chooses X. It does not
+establish an affordable maximum or a particular visual arrangement. Wizards'
+[Brothers' War Arena update](https://magic.wizards.com/en/news/mtg-arena/mtg-arena-state-game-the-brothers-war)
+also describes pausing the auto-tapper on colored-investment cards so the player
+can review planned mana before committing. Those are observed decision timing
+references. Our spatial adaptation is an inference: place read-only available
+mana and estimated max X immediately above the existing X field, and the total
+beside an existing cost/payment bill. No extra panel or activation control is
+introduced.
+
+The intent is to budget a cast or activation before committing. The source is
+the currently disclosed card and its frozen funding context; the target is its
+current numeric announcement or payment. Reading the summary sends no command.
+The player keeps the existing click/type or +/- gesture, then confirms X. Forge
+continues through its normal costs and payment; the later accepted observation
+shows actual spending. Fixed colors, floating mana and repeated X symbols inform
+the estimate. It can omit conditional sources or cost adjustments, so `+` marks
+an incomplete total and nominal X is explicitly estimated. The value typed by
+the player remains intact when a resource refresh lowers the estimate.
+
+**Human review pending.** Review the exact PR candidate's Hydroid Krasis X prompt
+at 1000x740 and 1540x980 with 130% text and reduced motion, then compare regular
+cost-preview and payment totals. Check the distinction between total mana and
+max X, the meaning of `+`, fixed colors and repeated X, and returning to the
+battlefield without committing. Agent-inspected native captures and automated
+input/refresh checks establish fit and behavior; they do not establish that
+players understand the estimate or certify all possible mana combinations.

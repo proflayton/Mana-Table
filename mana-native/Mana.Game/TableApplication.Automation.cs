@@ -64,6 +64,7 @@ internal sealed partial class TableApplication
         internal IReadOnlyList<Rectangle> PendingReaderReservations => game.pendingReaderReservations;
         internal IReadOnlyList<PendingReaderFit> PendingReaderFits => game.pendingReaderFits;
         internal ManaJourneyPaint? ManaJourney => game.manaJourneyPaint;
+        internal ManaMaximumPaint? ManaMaximum => game.manaMaximumPaint;
         internal IReadOnlyList<ManaSourcePaint> ManaSources => game.manaSourcePaint;
         internal IReadOnlyList<ManaColorPaint> ManaColors => game.manaColorPaint;
         internal string? ReferencePreviewCardId => game.pendingPreviewCardId;

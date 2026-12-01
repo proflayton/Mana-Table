@@ -2425,6 +2425,29 @@ field, and rejects future, duplicate, foreign, nonimpact and oversized entries.
 These are controlled memory regressions, not evidence that a particular live
 match made tactically sound or socially engaging decisions.
 
+Source candidate: available-mana and maximum-X checks run in the default
+`Mana.Client.Tests` and full headless presentation inventory used by CI. Focus
+the calculation with `Mana.Client.Tests --mana-maximum-checks`, and the owning
+wire, numeric input, resource refresh and legacy fallback with
+`Mana.Table.Tests --smoke-headless-presentation --presentation-group mana-maximum
+--profile <fresh-profile>`. The existing
+`Mana.Table.Tests --smoke-mana-payment --headless --profile <fresh-profile>`
+also checks totals beside the normal hand-cost preview and actual payment.
+The calculation suite compares repeated-X/fixed-cost results with exhaustive
+small assignments and checks source reuse, floating mana, reserved taps, partial
+knowledge and work limits. Presentation checks use physical pointer input at
+1000x740 and 1540x980, 130% text, reduced motion, and verify that a resource refresh
+updates the estimate while retaining typed X and sending no action.
+`Mana.Table.Tests --capture-mana-maximum --size 1000x740 --profile <fresh-profile>`
+renders an authored Hydroid Krasis X prompt to `mana-maximum-window.png` and a
+regular payment to `mana-available-payment-window.png`; repeat
+with `--size 1540x980`. These fixture captures establish layout, not real rules
+or human UX approval. CI's mana-payment UI suite renders both sizes after loading
+its software graphics driver and retains their PNGs in native UI evidence.
+The headless presentation lane keeps its four graphics-free modes.
+Java's numeric publication check independently verifies
+that the owning public prompt and private numeric facts share the retained copy.
+
 Numeric investment checks use typed announcement ownership and read-only
 funding facts. They cover fixed and repeated-X costs, physical-source reuse,
 partial/unsupported funding, bounded work and current source identity. Java's

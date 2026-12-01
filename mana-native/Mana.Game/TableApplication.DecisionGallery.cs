@@ -186,21 +186,25 @@ internal sealed partial class TableApplication
 
     private void DrawNumberDecision(NumberPayload number)
     {
-        string instruction = number.Range is { } range ? $"Choose a number from {range.Min} to {range.Max}." : "Enter a whole number.";
+        DrawNumericManaMaximum(number);
+        bool choosingX = number.ManaInvestment?.Purpose == NumericDecisionPurpose.AnnounceX;
+        string instruction = choosingX && number.Range is null or { Min: 0, Max: int.MaxValue } ? "Choose X."
+            : number.Range is { } range ? $"Choose {(choosingX ? "X" : "a number")} from {range.Min} to {range.Max}." : "Enter a whole number.";
         bool valid = int.TryParse(decisions.Input, out int value) && (number.Range == null || value >= number.Range.Value.Min && value <= number.Range.Value.Max);
-        DrawValueInput(instruction, valid, true, number.Range == null ? "Enter a whole number." : "Enter a whole number within the permitted range.");
+        DrawValueInput(instruction, valid, true, number.Range == null ? "Enter a whole number." : "Enter a whole number within the permitted range.",
+            inputOffset: choosingX ? 24 : 0);
     }
 
-    private void DrawValueInput(string instruction, bool valid, bool numeric, string invalidMessage = "")
+    private void DrawValueInput(string instruction, bool valid, bool numeric, string invalidMessage = "", int inputOffset = 0)
     {
         canvas.Text(instruction, 228, 315, Gold, .94f, 1127, 2);
-        if (numeric) DrawNumericInput("text-input", decisions.Input, decisions.NumericInput, new(230, 399, 1100, 66), new MatchIntent.FocusInput(false));
-        else Button("text-input", decisions.Input.Length == 0 ? "Click here and type..." : decisions.Input, 230, 399, 1100, new MatchIntent.FocusInput(false), accent: textFocus, height: 66);
+        if (numeric) DrawNumericInput("text-input", decisions.Input, decisions.NumericInput, new(230, 399 + inputOffset, 1100, 66), new MatchIntent.FocusInput(false));
+        else Button("text-input", decisions.Input.Length == 0 ? "Click here and type..." : decisions.Input, 230, 399 + inputOffset, 1100, new MatchIntent.FocusInput(false), accent: textFocus, height: 66);
         if (numeric) {
-            Button("number-less", "\u2212", 232, 490, 65, new MatchIntent.AdjustNumber(-1), height: 44);
-            Button("number-more", "+", 310, 490, 65, new MatchIntent.AdjustNumber(1), height: 44);
+            Button("number-less", "\u2212", 232, 490 + inputOffset, 65, new MatchIntent.AdjustNumber(-1), height: 44);
+            Button("number-more", "+", 310, 490 + inputOffset, 65, new MatchIntent.AdjustNumber(1), height: 44);
         }
-        if (!valid) canvas.Text(invalidMessage, 231, 559, Red, .78f, 1090, 2);
+        if (!valid) canvas.Text(invalidMessage, 231, 559 + inputOffset, Red, .78f, 1090, 2);
         Button("value", "Confirm", 1090, 718, 266, new MatchIntent.ConfirmValue(), valid && !busy, true, 54);
     }
 }

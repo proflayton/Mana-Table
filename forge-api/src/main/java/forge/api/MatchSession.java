@@ -2358,7 +2358,7 @@ public final class MatchSession implements ManaTableSession, MatchEndpoint {
             if (!captured) return null;
             captureAttachmentDecisionSource(prompt, projectedPrompt, automatedFacts);
         }
-        if (!captureNumeric(prompt, boardRevision, sourceVersion, automatedFacts)) return null;
+        if (!captureNumeric(prompt, boardRevision, sourceVersion, promptFacts, automatedFacts)) return null;
         if (!selection) {
             // A changed ambient part cannot label a still-current response.
             // Preserve that response and its typed facts with unknown context.
@@ -2421,7 +2421,8 @@ public final class MatchSession implements ManaTableSession, MatchEndpoint {
         automatedFacts.put("operationGraph", replacement);
     }
 
-    private boolean captureNumeric(Pending prompt, long boardRevision, long sourceVersion, Map<String, Object> automatedFacts) {
+    private boolean captureNumeric(Pending prompt, long boardRevision, long sourceVersion,
+                                   Map<String, Object> promptFacts, Map<String, Object> automatedFacts) {
         var ability = prompt.announcedAbility;
         if (ability == null) return true;
         if (!prompt.kind.equals("number") || !decisionOwnerCurrent(prompt) || !table.currentPublication(boardRevision)
@@ -2434,6 +2435,7 @@ public final class MatchSession implements ManaTableSession, MatchEndpoint {
         // Null is a completed, unavailable source projection. Plain numbers
         // have no numeric key, and must not acquire announcement metadata.
         automatedFacts.put("numeric", facts);
+        promptFacts.put("manaInvestment", facts);
         return true;
     }
 

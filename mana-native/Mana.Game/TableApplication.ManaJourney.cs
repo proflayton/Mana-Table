@@ -22,11 +22,13 @@ internal sealed partial class TableApplication
         ImmutableArray<ManaBillPart> Parts, string Advice, ManaFundingStatus? FundingStatus, string SourceZone, Rectangle SourceBounds)
     {
         public ImmutableArray<string> Symbols => Parts.Select(part => part.Symbol).ToImmutableArray();
+        public string? AvailableMana { get; init; }
     }
     private sealed record ManaJourneyRead(Card Source, bool Payment, ImmutableArray<ManaBillPart> Parts,
         ManaFundingContext? Funding, ManaFundingPlan? Plan, string Advice)
     {
         public string Caption { get; init; } = "MANA COST";
+        public string? ReservedManaSource { get; init; }
     }
     private ManaJourneyRead? manaJourney;
     private ManaJourneyPaint? manaJourneyPaint;
@@ -41,6 +43,7 @@ internal sealed partial class TableApplication
     // exact source-query generation or current payment snapshot, never by name.
     private void PrepareManaJourney()
     {
+        manaMaximumPaint = null;
         manaJourney = null; manaJourneyPaint = null; manaSourcePaint.Clear();
         if (match is not { Status: "playing", Viewer: not null, Decision: { } decision } state
             || session.NeedsRecovery || OverlayOpen && !BattlefieldFocused && !CurrentManaReading || CardCollectionOpen) return;
@@ -99,7 +102,8 @@ internal sealed partial class TableApplication
             manaJourney = new(source, false, parts, preview.Funding, plan, advice) {
                 Caption = preview.ManaCostKnowledge == SemanticKnowledge.Known
                     ? offered.Kind == "cast" ? "CURRENT SPELL COST" : "CURRENT MANA COST"
-                    : offered.Kind == "cast" ? "BASE SPELL COST" : "BASE MANA COST"
+                    : offered.Kind == "cast" ? "BASE SPELL COST" : "BASE MANA COST",
+                ReservedManaSource = ManaCostPresentation.ReservedSource(preview.Costs, CardViews.Identity(source))
             };
         } else if (source.ManaCost.Length > 0 && source.ManaCost != "no cost") {
             var symbols = ManaCostPresentation.Printed(source.ManaCost);
@@ -187,6 +191,12 @@ internal sealed partial class TableApplication
         int policyHeight = sourcePolicy ? OptionalPaymentControlsHeight(width - 16) : 0;
         int height = 31 + rows * 42 + (reducing ? 68 : paymentControls && journey.Payment ? 54 : 25)
             + (declineBatch != null ? batchHeight + 11 : 0) + policyHeight;
+        var maximum = AvailableMana(journey.Funding, journey.ReservedManaSource);
+        string? available = maximum == null ? null : AvailableManaCaption(maximum);
+        if (available != null && canvas.TextWidth(available, .66f) > width - 18) available = AvailableManaCaption(maximum, floating: false);
+        int adviceAdvance = Math.Max(25, canvas.TextSize(journey.Advice, .66f, width - 18, 1).Y + 4);
+        int summaryHeight = available == null ? 0 : adviceAdvance - 25 + canvas.TextSize(available, .66f, width - 18, 1).Y + 4;
+        height += summaryHeight;
         // Optional metadata must not turn into an unbounded billboard or a
         // negative viewport clamp. Exceptionally complex bills keep the normal
         // exact engine instructions and current manual payment controls.
@@ -205,6 +215,11 @@ internal sealed partial class TableApplication
         bool sourceWorkspace = match.Decision?.Payload is OptionsPayload { ManaPaymentContext: not null } || reducing;
         var room = DecisionActionArea(face, width, height, reserveBattlefield: sourceWorkspace || !journey.Payment,
             additionalReservations: occupied, minimumWidth: journey.Payment ? 320 : width);
+        if (available != null && (room.Width < width || room.Height < height)) {
+            height -= summaryHeight; available = null;
+            room = DecisionActionArea(face, width, height, reserveBattlefield: sourceWorkspace || !journey.Payment,
+                additionalReservations: occupied, minimumWidth: journey.Payment ? 320 : width);
+        }
         if (room.Width < width || room.Height < height) return;
         int x = room.X;
         int y = Math.Clamp(entry.Display.Size.X >= 300 ? face.Top + 12 : face.Top - height - 10, room.Top, room.Bottom - height);
@@ -224,7 +239,10 @@ internal sealed partial class TableApplication
         }
         int adviceY = y + 29 + rows * 42;
         canvas.Text(journey.Advice, x + 9, adviceY, Muted, .66f, width - 18, 1);
-        manaJourneyPaint = new(identity, journey.Payment, area, journey.Parts, journey.Advice, journey.Plan?.Status, entry.Zone, face);
+        if (available != null) canvas.Text(available, x + 9, adviceY + adviceAdvance, Ink, .66f, width - 18, 1);
+        manaJourneyPaint = new(identity, journey.Payment, area, journey.Parts, journey.Advice, journey.Plan?.Status, entry.Zone, face) {
+            AvailableMana = available
+        };
         if (CurrentManaReading) return;
         if (journey.Payment && match.Decision?.Payload is PaymentPayload payment) {
             int controlY = area.Bottom - 31 - (declineBatch != null ? batchHeight + 11 : 0) - policyHeight;

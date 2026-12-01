@@ -10,6 +10,10 @@ if (args.Contains("--verify-failure-reporting"))
     throw new InvalidOperationException("Controlled test-runner failure reporting check.");
 int checks = 0;
 void Check(bool value, string description) { if (!value) throw new Exception(description); checks++; Console.WriteLine(description); }
+if (args.Contains("--mana-maximum-checks")) {
+    ManaMaximumRegression.Run(Check);
+    Console.WriteLine($"Passed {checks} mana maximum checks."); return 0;
+}
 if (args.Contains("--gameplay-lifecycle-checks")) {
     await GameplayLifecycleRegression.RunAsync(Check);
     Console.WriteLine($"Passed {checks} shared gameplay lifecycle checks.");
@@ -293,6 +297,7 @@ await AiBlockRepairRegression.RunAsync(Check);
 await AiTargetContinuationRegression.RunAsync(Check);
 AiManaPlannerRegression.Run(Check);
 await AiNumericRegression.RunAsync(Check);
+ManaMaximumRegression.Run(Check);
 await AiDecisionReplayRegression.RunAsync(Check);
 await AiImpactHistoryRegression.RunAsync(Check);
 await AiStrategicPlanRegression.RunAsync(Check);
